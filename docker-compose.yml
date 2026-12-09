@@ -1,0 +1,51 @@
+# Déployé sur le NAS dans /srv/cockpit (voir deploy.sh).
+services:
+  cockpit:
+    build: .
+    container_name: cockpit
+    restart: unless-stopped
+    ports:
+      - "nas.local:7790:7790"
+    env_file: .env
+    environment:
+      DOCKER_API: http://docker-proxy:2375
+      HOST_STATUS_FILE: /host/host.json
+      STATE_DIR: /state
+      EXPECTED_STOPPED: app-a-la-demande
+    user: "3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /srv/cockpit-data/host:/host:ro
+      - /srv/cockpit-data/state:/state
+    networks: [default, docker]
+    depends_on: [docker-proxy]
+
+  # Accès à l'API Docker limité à la lecture des conteneurs (pas de POST, pas d'exec).
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: cockpit-docker-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      POST: 0
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker]
+
+networks:
+  default:
+    name: cockpit_default
+  docker:
+    name: cockpit_docker
+    internal: true

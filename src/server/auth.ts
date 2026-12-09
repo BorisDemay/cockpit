@@ -11,16 +11,16 @@ const scryptAsync = promisify(scrypt) as (
 export const SESSION_COOKIE = "cockpit_session";
 export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 
-// Format : scrypt$N$r$p$selBase64$hashBase64
+// Format : scrypt:N:r:p:selBase64:hashBase64 (sans « $ », que docker compose interpréterait)
 export async function hashPassword(password: string): Promise<string> {
   const N = 2 ** 15, r = 8, p = 1;
   const salt = randomBytes(16);
   const hash = await scryptAsync(password, salt, 32, { N, r, p, maxmem: 64 * 1024 * 1024 });
-  return ["scrypt", N, r, p, salt.toString("base64"), hash.toString("base64")].join("$");
+  return ["scrypt", N, r, p, salt.toString("base64"), hash.toString("base64")].join(":");
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const parts = stored.split("$");
+  const parts = stored.split(":");
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
   const [, n, r, p, saltB64, hashB64] = parts;
   const expected = Buffer.from(hashB64, "base64");
