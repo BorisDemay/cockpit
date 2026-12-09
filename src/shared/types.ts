@@ -1,0 +1,131 @@
+// Types partagés entre le serveur et l'interface.
+
+export type Level = "ok" | "info" | "warn" | "crit";
+
+export interface Alert {
+  id: string;
+  level: Exclude<Level, "ok">;
+  source: "conteneurs" | "stockage" | "backups" | "système" | "énergie" | "climat";
+  title: string;
+  detail?: string;
+}
+
+export interface ContainerInfo {
+  id: string;
+  name: string;
+  image: string;
+  project: string | null;
+  state: string; // running, exited, restarting, paused, created, dead
+  health: "healthy" | "unhealthy" | "starting" | null;
+  status: string; // texte Docker, ex. « Up 3 days (healthy) »
+  startedAt: string | null;
+  restartCount: number;
+  exitCode: number | null;
+  ports: string[];
+}
+
+export interface PoolInfo {
+  name: string;
+  health: string;
+  capacityPct: number;
+  sizeBytes: number;
+  allocBytes: number;
+  errors: { read: number; write: number; cksum: number };
+}
+
+export interface DiskInfo {
+  device: string;
+  model: string | null;
+  serial: string | null;
+  passed: boolean | null;
+  temperatureC: number | null;
+  powerOnHours: number | null;
+  crcErrors: number | null;
+  reallocated: number | null;
+  pending: number | null;
+}
+
+export interface HostStatus {
+  collectedAt: string;
+  hostname: string;
+  uptimeSeconds: number;
+  load: [number, number, number];
+  memory: { totalBytes: number; availableBytes: number };
+  pools: PoolInfo[];
+  disks: DiskInfo[];
+  snapshots: {
+    tasksEnabled: number;
+    total: number;
+    newestAt: string | null; // snapshot le plus récent hors ix-apps
+  };
+  vaultBackup: { at: string; ok: boolean; message: string } | null;
+  truenas: { version: string | null; updateAvailable: string | null };
+  apps: { name: string; state: string; upgradeAvailable: boolean }[];
+}
+
+export interface EnergySummary {
+  updatedAt: string | null;
+  currentPowerW: number | null;
+  yesterdayKwh: number;
+  yesterdayCostEur: number;
+  monthKwh: number;
+  monthCostEur: number;
+  yearKwh: number;
+  yearCostEur: number;
+  avgDailyKwh: number;
+  priceKwh: number | null;
+  daily: { date: string; kwh: number }[];
+}
+
+export interface ClimateUnit {
+  name: string;
+  online: boolean;
+  power: boolean;
+  mode: string;
+  targetTemp: number | null;
+  roomTemp: number | null;
+  fault: string | null;
+}
+
+export interface ClimateSummary {
+  updatedAt: string | null;
+  outdoorTemp: number | null;
+  units: ClimateUnit[];
+}
+
+export interface SourceResult<T> {
+  data: T | null;
+  error: string | null;
+  fetchedAt: string | null;
+}
+
+export interface Overview {
+  generatedAt: string;
+  alerts: Alert[];
+  containers: SourceResult<ContainerInfo[]>;
+  host: SourceResult<HostStatus> & { stale: boolean };
+  energy: SourceResult<EnergySummary>;
+  climate: SourceResult<ClimateSummary>;
+}
+
+export interface ServiceTile {
+  name: string;
+  url: string;
+  icon?: string;
+  group: string;
+  container?: string;
+  description?: string;
+}
+
+export interface ServiceWithStatus extends ServiceTile {
+  status: Level | "unknown";
+}
+
+export interface Todo {
+  id: string;
+  text: string;
+  done: boolean;
+  tag?: string;
+  createdAt: string;
+  doneAt?: string;
+}
