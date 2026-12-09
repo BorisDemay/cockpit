@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import type { Overview, ServiceWithStatus } from "../shared/types";
 import { api, Unauthorized } from "./api";
 import { Alerts } from "./components/Alerts";
+import { Climate } from "./components/Climate";
 import { Containers } from "./components/Containers";
+import { Energy } from "./components/Energy";
 import { Header } from "./components/Header";
 import { Login } from "./components/Login";
 import { Services } from "./components/Services";
+import { Storage } from "./components/Storage";
 import { usePoll } from "./usePoll";
 
 type AuthState = "checking" | "in" | "out";
@@ -45,7 +48,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             {services.data && services.data.length > 0 && <Services services={services.data} />}
             <Containers source={o.containers} />
           </div>
-          <div className="col" />
+          <div className="col">
+            <Storage source={o.host} />
+            <Energy source={o.energy} />
+            <Climate source={o.climate} />
+          </div>
         </main>
       )}
     </div>

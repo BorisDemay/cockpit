@@ -74,6 +74,7 @@ input[type="text"], input[type="password"], input[type="search"] {
 input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .muted { color: var(--text-2); }
+.warn-text { color: var(--warning); }
 .small { font-size: 12px; }
 .nowrap { white-space: nowrap; }
 .mono { font-family: var(--mono); font-size: 12.5px; }
@@ -208,7 +209,12 @@ td.image { color: var(--text-2); max-width: 220px; overflow: hidden; text-overfl
 .stat-label { font-size: 11.5px; color: var(--text-2); }
 .stat-value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .stat-sub { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.chart { position: relative; margin-top: 8px; }
+.chart { position: relative; margin-top: 12px; }
+.power-now { margin: 10px 0 0; }
+.power-now strong { color: var(--text); font-weight: 600; }
+.data-table summary { margin-top: 6px; cursor: pointer; }
+.data-table table { margin-top: 6px; max-width: 260px; }
+.data-table td { padding: 3px 8px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .bar { fill: var(--bar); }
 .chart .bar.active { fill: var(--bar-hover); }
