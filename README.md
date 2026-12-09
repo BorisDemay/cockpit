@@ -1,0 +1,48 @@
+# cockpit
+
+Tableau de bord du homelab, qui remplace Homarr. Il regroupe sur une seule page :
+
+- **les alertes** : conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour ;
+- **les services** : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
+- **les conteneurs** : groupés par projet compose, avec filtre ;
+- **le stockage et les backups** : pools, disques, snapshots, backup restic de Vaultwarden ;
+- **l'électricité** (edf-dashboard) et **les clims** (climat-dashboard) ;
+- **une todo** persistante.
+
+## Architecture
+
+```
+navigateur ──▶ cockpit (Node, Hono + React) ──▶ docker-proxy ──▶ docker.sock (lecture seule, réseau interne)
+                     │                     ├──▶ edf :8094, climat :8083 (HTTP LAN)
+                     │                     └──▶ /host/host.json (lecture seule)
+                     └── /state (todo, historique CRC)
+
+cron TrueNAS (root, */5) ──▶ cockpit-collector.py ──▶ host.json
+```
+
+Le conteneur n'a aucun privilège : il tourne en uid 3000, avec un système de fichiers en lecture seule et `cap_drop: ALL`. Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`. Ce script est installé dans `/root/cockpit/` (root 700), jamais dans un dossier modifiable sans être root. Le proxy Docker n'autorise que la lecture des conteneurs : un POST ou l'accès aux images renvoie 403.
+
+## Développement
+
+```bash
+npm install
+cp .env.example .env   # puis remplir le hash et le secret
+npm run dev            # API sur :7790, interface Vite sur :5180
+npm test
+```
+
+## Déploiement
+
+```bash
+./deploy.sh            # envoie le code sur le NAS, reconstruit, relance
+./deploy.sh collector  # installe aussi le collecteur et sa tâche cron
+```
+
+L'interface est servie sur http://nas.local:7790. Le fichier `.env` du NAS (`/srv/cockpit/.env`, root 600) contient le hash du mot de passe et le secret de session.
+
+Pour changer le mot de passe :
+
+```bash
+npm run hash-password -- 'nouveau-mot-de-passe'
+# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du NAS, puis ./deploy.sh
+```
