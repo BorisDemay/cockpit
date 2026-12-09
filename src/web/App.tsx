@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import type { Overview } from "../shared/types";
+import { api, Unauthorized } from "./api";
+import { Alerts } from "./components/Alerts";
+import { Header } from "./components/Header";
+import { Login } from "./components/Login";
+import { usePoll } from "./usePoll";
+
+type AuthState = "checking" | "in" | "out";
+
+export function App() {
+  const [auth, setAuth] = useState<AuthState>("checking");
+
+  useEffect(() => {
+    api("/api/me")
+      .then(() => setAuth("in"))
+      .catch((err) => setAuth(err instanceof Unauthorized ? "out" : "in"));
+  }, []);
+
+  if (auth === "checking") return null;
+  if (auth === "out") return <Login onDone={() => setAuth("in")} />;
+  return <Dashboard onLogout={() => setAuth("out")} />;
+}
+
+function Dashboard({ onLogout }: { onLogout: () => void }) {
+  const overview = usePoll<Overview>("/api/overview", 30_000, onLogout);
+  const o = overview.data;
+
+  async function logout() {
+    await api("/api/logout", { method: "POST" }).catch(() => {});
+    onLogout();
+  }
+
+  return (
+    <div className="page">
+      <Header host={o?.host.data ?? null} generatedAt={o?.generatedAt ?? null} loading={overview.loading} onRefresh={overview.refresh} onLogout={logout} />
+      {overview.error && <p className="source-error">Impossible de charger le tableau de bord : {overview.error}</p>}
+      {o && (
+        <main className="grid">
+          <Alerts alerts={o.alerts} />
+        </main>
+      )}
+    </div>
+  );
+}
