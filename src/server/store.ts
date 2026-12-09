@@ -1,0 +1,44 @@
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+
+// Petit stockage JSON sur disque, avec écriture atomique (fichier temporaire + rename).
+export class JsonStore<T> {
+  private value: T | null = null;
+  private queue: Promise<void> = Promise.resolve();
+
+  constructor(private file: string, private initial: () => Promise<T> | T) {}
+
+  static in<T>(dir: string, name: string, initial: () => Promise<T> | T): JsonStore<T> {
+    return new JsonStore(join(dir, name), initial);
+  }
+
+  async get(): Promise<T> {
+    if (this.value !== null) return this.value;
+    try {
+      this.value = JSON.parse(await readFile(this.file, "utf8")) as T;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+      this.value = await this.initial();
+      await this.persist(this.value);
+    }
+    return this.value;
+  }
+
+  async update(fn: (current: T) => T): Promise<T> {
+    const run = this.queue.then(async () => {
+      const next = fn(await this.get());
+      this.value = next;
+      await this.persist(next);
+    });
+    this.queue = run.catch(() => {});
+    await run;
+    return this.value as T;
+  }
+
+  private async persist(value: T): Promise<void> {
+    await mkdir(dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.tmp`;
+    await writeFile(tmp, JSON.stringify(value, null, 2));
+    await rename(tmp, this.file);
+  }
+}

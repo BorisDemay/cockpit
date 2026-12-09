@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createSession, hashPassword, isValidSession, LoginLimiter, SESSION_TTL_MS, verifyPassword } from "./auth.js";
+
+const SECRET = "x".repeat(40);
+
+test("un mot de passe haché se vérifie, un mauvais est refusé", async () => {
+  const hash = await hashPassword("correct horse battery");
+  assert.equal(await verifyPassword("correct horse battery", hash), true);
+  assert.equal(await verifyPassword("wrong", hash), false);
+  assert.equal(await verifyPassword("x", "pas-un-hash"), false);
+});
+
+test("une session signée est valide jusqu'à expiration", () => {
+  const now = Date.now();
+  const token = createSession(SECRET, now);
+  assert.equal(isValidSession(token, SECRET, now), true);
+  assert.equal(isValidSession(token, SECRET, now + SESSION_TTL_MS + 1), false);
+  assert.equal(isValidSession(token, "y".repeat(40), now), false);
+});
+
+test("une session modifiée est refusée", () => {
+  const token = createSession(SECRET);
+  const [, rest] = token.split(/\.(.*)/s);
+  const forged = `${Date.now() + 10 * SESSION_TTL_MS}.${rest}`;
+  assert.equal(isValidSession(forged, SECRET), false);
+  assert.equal(isValidSession(undefined, SECRET), false);
+});
+
+test("le limiteur bloque après 5 échecs puis se libère", () => {
+  const l = new LoginLimiter(5, 1000);
+  for (let i = 0; i < 5; i++) l.fail("ip", 0);
+  assert.equal(l.blocked("ip", 10), true);
+  assert.equal(l.blocked("autre", 10), false);
+  assert.equal(l.blocked("ip", 2000), false);
+});

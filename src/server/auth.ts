@@ -1,0 +1,74 @@
+import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+
+const scryptAsync = promisify(scrypt) as (
+  password: string,
+  salt: Buffer,
+  keylen: number,
+  options: { N: number; r: number; p: number; maxmem: number },
+) => Promise<Buffer>;
+
+export const SESSION_COOKIE = "cockpit_session";
+export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
+
+// Format : scrypt$N$r$p$selBase64$hashBase64
+export async function hashPassword(password: string): Promise<string> {
+  const N = 2 ** 15, r = 8, p = 1;
+  const salt = randomBytes(16);
+  const hash = await scryptAsync(password, salt, 32, { N, r, p, maxmem: 64 * 1024 * 1024 });
+  return ["scrypt", N, r, p, salt.toString("base64"), hash.toString("base64")].join("$");
+}
+
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split("$");
+  if (parts.length !== 6 || parts[0] !== "scrypt") return false;
+  const [, n, r, p, saltB64, hashB64] = parts;
+  const expected = Buffer.from(hashB64, "base64");
+  const actual = await scryptAsync(password, Buffer.from(saltB64, "base64"), expected.length, {
+    N: Number(n), r: Number(r), p: Number(p), maxmem: 64 * 1024 * 1024,
+  });
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+function sign(payload: string, secret: string): string {
+  return createHmac("sha256", secret).update(payload).digest("base64url");
+}
+
+export function createSession(secret: string, now = Date.now()): string {
+  const payload = `${now + SESSION_TTL_MS}.${randomBytes(9).toString("base64url")}`;
+  return `${payload}.${sign(payload, secret)}`;
+}
+
+export function isValidSession(token: string | undefined, secret: string, now = Date.now()): boolean {
+  if (!token) return false;
+  const i = token.lastIndexOf(".");
+  if (i < 0) return false;
+  const payload = token.slice(0, i);
+  const given = Buffer.from(token.slice(i + 1));
+  const expected = Buffer.from(sign(payload, secret));
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false;
+  const expires = Number(payload.split(".")[0]);
+  return Number.isFinite(expires) && expires > now;
+}
+
+// Limite les tentatives de connexion : 5 échecs par IP sur 15 minutes.
+export class LoginLimiter {
+  private failures = new Map<string, number[]>();
+  constructor(private max = 5, private windowMs = 15 * 60 * 1000) {}
+
+  blocked(ip: string, now = Date.now()): boolean {
+    return this.recent(ip, now).length >= this.max;
+  }
+
+  fail(ip: string, now = Date.now()): void {
+    this.failures.set(ip, [...this.recent(ip, now), now]);
+  }
+
+  reset(ip: string): void {
+    this.failures.delete(ip);
+  }
+
+  private recent(ip: string, now: number): number[] {
+    return (this.failures.get(ip) ?? []).filter((t) => now - t < this.windowMs);
+  }
+}
