@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import type { Overview } from "../shared/types";
+import type { Overview, ServiceWithStatus } from "../shared/types";
 import { api, Unauthorized } from "./api";
 import { Alerts } from "./components/Alerts";
+import { Containers } from "./components/Containers";
 import { Header } from "./components/Header";
 import { Login } from "./components/Login";
+import { Services } from "./components/Services";
 import { usePoll } from "./usePoll";
 
 type AuthState = "checking" | "in" | "out";
@@ -24,6 +26,7 @@ export function App() {
 
 function Dashboard({ onLogout }: { onLogout: () => void }) {
   const overview = usePoll<Overview>("/api/overview", 30_000, onLogout);
+  const services = usePoll<ServiceWithStatus[]>("/api/services", 60_000, onLogout);
   const o = overview.data;
 
   async function logout() {
@@ -38,6 +41,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       {o && (
         <main className="grid">
           <Alerts alerts={o.alerts} />
+          <div className="col">
+            {services.data && services.data.length > 0 && <Services services={services.data} />}
+            <Containers source={o.containers} />
+          </div>
+          <div className="col" />
         </main>
       )}
     </div>

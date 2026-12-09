@@ -51,19 +51,39 @@ test("une hausse du compteur CRC déclenche une alerte pendant 7 jours", () => {
   assert.ok(!computeAlerts({ ...base, host: ok(fresh), crcHistory: hist }, in8days).some((a) => a.id === "crc-sdb"));
 });
 
-test("conteneurs unhealthy et arrêtés, sauf ceux attendus", () => {
-  const c = (name: string, state: string, health: "unhealthy" | null, exitCode: number | null) => ({
-    id: name, name, image: "img", project: null, state, health, status: "", startedAt: null, restartCount: 0, exitCode, ports: [],
+test("conteneurs : unhealthy, crash récent, vieux arrêts regroupés", () => {
+  const c = (name: string, state: string, health: "unhealthy" | null, exitCode: number | null, finishedAt: string | null = null) => ({
+    id: name, name, image: "img", project: null, state, health, status: "", startedAt: null, finishedAt, restartCount: 0, exitCode, ports: [],
   });
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600 * 1000).toISOString();
   const alerts = computeAlerts(
-    { ...base, host: ok(host()), containers: ok([c("a", "running", "unhealthy", null), c("b", "exited", null, 1), c("mkvtoolnix", "exited", null, 0)]), expectedStopped: ["mkvtoolnix"] },
+    {
+      ...base,
+      host: ok(host()),
+      containers: ok([
+        c("a", "running", "unhealthy", null),
+        c("b", "exited", null, 1, hoursAgo(2)),
+        c("init", "exited", null, 0, hoursAgo(2)),
+        c("vieux", "exited", null, 137, hoursAgo(24 * 60)),
+        c("attendu", "exited", null, 1, hoursAgo(1)),
+      ]),
+      expectedStopped: ["attendu"],
+    },
     now,
   );
-  assert.deepEqual(alerts.map((a) => [a.id, a.level]), [["unhealthy-a", "crit"], ["exited-b", "warn"]]);
+  assert.deepEqual(alerts.map((a) => [a.id, a.level]), [["unhealthy-a", "crit"], ["exited-b", "warn"], ["abandoned-containers", "info"]]);
+  assert.match(alerts[2].detail ?? "", /vieux/);
 });
 
 test("pool dégradé et erreurs d'E/S", () => {
   const h = host({ pools: [{ name: "boot-pool", health: "DEGRADED", capacityPct: 12, sizeBytes: 1, allocBytes: 1, errors: { read: 5, write: 19, cksum: 0 } }] });
   const alerts = computeAlerts({ ...base, host: ok(h) }, now);
   assert.deepEqual(alerts.map((a) => a.id), ["pool-boot-pool", "pool-errors-boot-pool"]);
+});
+
+test("les noms d'image sont raccourcis", async () => {
+  const { shortImage } = await import("./sources.js");
+  assert.equal(shortImage("ghcr.io/home-operations/sonarr:5.0.0@sha256:abcdef0123"), "home-operations/sonarr:5.0.0");
+  assert.equal(shortImage("nginx:alpine"), "nginx:alpine");
+  assert.equal(shortImage("sha256:0123456789abcdef0123"), "0123456789ab");
 });

@@ -21,7 +21,13 @@ interface DockerListItem {
 
 interface DockerInspect {
   RestartCount: number;
-  State: { StartedAt: string; ExitCode: number; Health?: { Status: string } };
+  State: { StartedAt: string; FinishedAt: string; ExitCode: number; Health?: { Status: string } };
+}
+
+// « ghcr.io/home-operations/sonarr:5.0@sha256:… » → « home-operations/sonarr:5.0 »
+export function shortImage(image: string): string {
+  if (image.startsWith("sha256:")) return image.slice(7, 19);
+  return image.replace(/@sha256:[0-9a-f]+$/, "").replace(/^(ghcr\.io|docker\.io|lscr\.io|quay\.io|registry\.[^/]+)\//, "");
 }
 
 export async function loadContainers(dockerApi: string): Promise<ContainerInfo[]> {
@@ -32,21 +38,25 @@ export async function loadContainers(dockerApi: string): Promise<ContainerInfo[]
   return list
     .map((c, i): ContainerInfo => {
       const d = details[i];
-      const health = d?.State.Health?.Status;
+      // Un conteneur arrêté garde son dernier statut de santé : on l'ignore.
+      const health = c.State === "running" ? d?.State.Health?.Status : undefined;
       const ports = [
         ...new Set(
-          c.Ports.filter((p) => p.PublicPort).map((p) => `${p.IP && p.IP !== "::" ? p.IP : "*"}:${p.PublicPort}`),
+          c.Ports.filter((p) => p.PublicPort).map((p) =>
+            !p.IP || p.IP === "0.0.0.0" || p.IP === "::" ? `${p.PublicPort}` : `${p.IP}:${p.PublicPort}`,
+          ),
         ),
       ];
       return {
         id: c.Id.slice(0, 12),
         name: c.Names[0]?.replace(/^\//, "") ?? c.Id.slice(0, 12),
-        image: c.Image.startsWith("sha256:") ? c.Image.slice(7, 19) : c.Image,
+        image: shortImage(c.Image),
         project: c.Labels["com.docker.compose.project"] ?? null,
         state: c.State,
         health: health === "healthy" || health === "unhealthy" || health === "starting" ? health : null,
         status: c.Status,
         startedAt: d && !d.State.StartedAt.startsWith("0001") ? d.State.StartedAt : null,
+        finishedAt: d && c.State !== "running" && !d.State.FinishedAt.startsWith("0001") ? d.State.FinishedAt : null,
         restartCount: d?.RestartCount ?? 0,
         exitCode: c.State === "exited" ? (d?.State.ExitCode ?? null) : null,
         ports,

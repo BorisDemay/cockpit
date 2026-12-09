@@ -44,10 +44,34 @@ export function computeAlerts(input: AlertInput, now = new Date()): Alert[] {
       alerts.push({ id: `unhealthy-${c.name}`, level: "crit", source: "conteneurs", title: `${c.name} est unhealthy`, detail: c.status });
     } else if (c.state === "restarting") {
       alerts.push({ id: `restarting-${c.name}`, level: "crit", source: "conteneurs", title: `${c.name} redémarre en boucle`, detail: `${c.restartCount} redémarrages` });
-    } else if ((c.state === "exited" || c.state === "dead") && !input.expectedStopped?.includes(c.name)) {
-      const level = c.exitCode === 0 ? "info" : "warn";
-      alerts.push({ id: `exited-${c.name}`, level, source: "conteneurs", title: `${c.name} est arrêté`, detail: c.status });
+    } else if (c.state === "dead") {
+      alerts.push({ id: `dead-${c.name}`, level: "crit", source: "conteneurs", title: `${c.name} est mort`, detail: c.status });
+    } else if (
+      c.state === "exited" &&
+      c.exitCode !== 0 &&
+      c.finishedAt &&
+      t - new Date(c.finishedAt).getTime() < 24 * HOUR &&
+      !input.expectedStopped?.includes(c.name)
+    ) {
+      alerts.push({ id: `exited-${c.name}`, level: "warn", source: "conteneurs", title: `${c.name} s'est arrêté sur une erreur`, detail: `code ${c.exitCode} · ${c.status}` });
     }
+  }
+  // Les conteneurs arrêtés depuis longtemps ne sont pas une panne : une seule suggestion de ménage.
+  const abandoned = (input.containers.data ?? []).filter(
+    (c) =>
+      c.state === "exited" &&
+      c.finishedAt &&
+      t - new Date(c.finishedAt).getTime() > 30 * 24 * HOUR &&
+      !input.expectedStopped?.includes(c.name),
+  );
+  if (abandoned.length) {
+    alerts.push({
+      id: "abandoned-containers",
+      level: "info",
+      source: "conteneurs",
+      title: `${abandoned.length} conteneur(s) arrêté(s) depuis plus de 30 jours`,
+      detail: `À supprimer ? ${abandoned.map((c) => c.name).join(", ")}`,
+    });
   }
 
   // NAS

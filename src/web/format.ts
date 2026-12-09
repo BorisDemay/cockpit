@@ -21,6 +21,10 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "jamais";
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return "à l'instant";
+  const days = s / 86400;
+  if (days >= 365) return `il y a ${Math.floor(days / 365)} an${days >= 730 ? "s" : ""}`;
+  if (days >= 60) return `il y a ${Math.floor(days / 30)} mois`;
+  if (days >= 2) return `il y a ${Math.floor(days)} j`;
   return `il y a ${duration(s)}`;
 }
 

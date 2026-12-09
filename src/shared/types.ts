@@ -19,6 +19,7 @@ export interface ContainerInfo {
   health: "healthy" | "unhealthy" | "starting" | null;
   status: string; // texte Docker, ex. « Up 3 days (healthy) »
   startedAt: string | null;
+  finishedAt: string | null;
   restartCount: number;
   exitCode: number | null;
   ports: string[];
