@@ -33,6 +33,8 @@ npm test
 
 ## Déploiement
 
+### Manuel
+
 ```bash
 ./deploy.sh            # envoie le code sur le NAS, reconstruit, relance
 ./deploy.sh collector  # installe aussi le collecteur et sa tâche cron
@@ -44,5 +46,5 @@ Pour changer le mot de passe :
 
 ```bash
 npm run hash-password -- 'nouveau-mot-de-passe'
-# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du NAS, puis ./deploy.sh
+# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du NAS, puis relancer le workflow (ou ./deploy.sh)
 ```

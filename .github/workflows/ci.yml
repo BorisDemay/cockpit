@@ -1,0 +1,41 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Tourne sur le runner du NAS (accès au Docker de l'hôte) : uniquement après un push sur main
+  # ou un lancement manuel, jamais sur une pull request.
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, cockpit]
+    concurrency:
+      group: deploy-cockpit
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: http://nas.local:7790
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./ci/deploy.sh

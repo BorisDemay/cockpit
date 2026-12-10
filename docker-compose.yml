@@ -1,4 +1,6 @@
 # Déployé sur le NAS dans /srv/cockpit (voir deploy.sh).
+name: cockpit
+
 services:
   cockpit:
     build: .
