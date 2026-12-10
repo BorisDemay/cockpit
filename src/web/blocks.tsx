@@ -101,12 +101,11 @@ export function Alerts({ f }: { f: Facts }) {
 
 /* ---------- Services ---------- */
 
-// Une rangée par catégorie, dans l'ordre de config/services.json, sur une grille commune
-// pour que les tuiles s'alignent d'une catégorie à l'autre.
+// Une colonne par catégorie, dans l'ordre de config/services.json, les services empilés dessous.
 export function Services({ services }: { services: ServiceWithStatus[] }) {
   const groups = [...new Set(services.map((s) => s.group))];
   return (
-    <div className="services">
+    <div className="services" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
       {groups.map((g) => (
         <section key={g} className="service-group">
           <h3>{g}</h3>

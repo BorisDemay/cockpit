@@ -69,10 +69,11 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .infos ul { margin-top: 4px; }
 
 /* Services */
-.services { display: grid; gap: 20px; }
-.service-group h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 9px; font-size: 15px; font-weight: 700; color: var(--soft); }
-.service-group h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.service-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.services { display: grid; gap: 14px; align-items: start; }
+.service-group { min-width: 0; }
+.service-group h3 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1.5px solid var(--line); font-size: 15px; font-weight: 700; color: var(--soft); }
+.service-grid { display: grid; gap: 10px; }
+.service-grid .tile { height: 58px; } /* même hauteur partout : les tuiles s'alignent d'une colonne à l'autre */
 @media (max-width: 1600px) {
   .service-grid .tile { padding: 10px; gap: 9px; }
   .service-grid .tile-name { font-size: 16px; letter-spacing: -0.01em; }
@@ -198,5 +199,5 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
   .result-title { font-size: 20px; }
   .layout { grid-template-columns: 1fr; }
   .bar-actions { margin-left: 0; }
-  .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .services { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; row-gap: 22px; }
 }
