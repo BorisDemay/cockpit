@@ -35,7 +35,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: production
-      url: http://nas.local:7790
+      url: http://nas.local:8080
     steps:
       - uses: actions/checkout@v5
       - run: ./ci/deploy.sh

@@ -20,7 +20,7 @@ try {
 }
 
 export const config = {
-  port: Number(env("PORT", "7790")),
+  port: Number(env("PORT", "8080")),
   passwordHash: env("COCKPIT_PASSWORD_HASH"),
   sessionSecret: env("COCKPIT_SESSION_SECRET"),
   cookieSecure: env("COOKIE_SECURE", "false") === "true",

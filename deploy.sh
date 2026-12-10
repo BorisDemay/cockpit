@@ -36,4 +36,4 @@ ssh "$NAS" "test -f $APP_DIR/.env" || {
 }
 
 ssh "$NAS" "cd $APP_DIR && sudo -n docker compose up -d --build --remove-orphans && sudo -n docker compose ps"
-echo "cockpit : http://nas.local:7790"
+echo "cockpit : http://nas.local:8080"

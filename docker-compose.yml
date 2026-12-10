@@ -7,7 +7,7 @@ services:
     container_name: cockpit
     restart: unless-stopped
     ports:
-      - "nas.local:7790:7790"
+      - "nas.local:8080:8080"
     env_file: .env
     environment:
       DOCKER_API: http://docker-proxy:2375
