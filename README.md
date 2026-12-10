@@ -5,7 +5,7 @@ Tableau de bord du homelab, qui remplace Homarr (même adresse : http://nas.loca
 - **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour) ;
 - **les services**, tous visibles sans faire défiler : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
 - **les conteneurs** en dessous, les arrêtés masqués par défaut ;
-- **une todo** persistante, derrière le bouton « À faire » de la barre du haut.
+- **une todo** persistante, derrière le bouton « À faire » de la barre du haut. Le texte d'une tâche se modifie directement : un clic dessus, Entrée ou un clic ailleurs enregistre, Échap annule.
 
 Thème clair ou sombre : le bouton lune/soleil à droite de la recherche. Sans choix, le thème suit celui du système. Les icônes des services (`icon` dans `config/services.json`) sont des clés : `film`, `ticket`, `headphones`, `music`, `download`, `tv`, `reel`, `radar`, `telescope`, `snowflake`, `bolt`, `file`, `key`, `server`, `chart`, `shield`, `network`, `gauge`, `globe`, `flask`, `briefcase`, `brain` (liste dans `src/web/icons.tsx`). Une clé inconnue affiche la première lettre du nom.
 

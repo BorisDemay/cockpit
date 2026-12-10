@@ -1,5 +1,5 @@
 // Les blocs du tableau de bord : barre du haut, alertes, services, conteneurs et todo.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { countByLevel, levelOf, RANK, stateText } from "./containers";
 import { ago, bytes, nf } from "./format";
@@ -247,10 +247,55 @@ export function TodoItem({ t, c }: { t: Todo; c: Cockpit }) {
         {t.done ? "✓" : ""}
       </button>
       <span className="todo-text">
-        {t.text}
+        <TodoText t={t} c={c} />
         {t.tag && <span className="tag">{t.tag}</span>}
       </span>
     </li>
+  );
+}
+
+// Le texte d'une tâche se modifie sur place : un clic pour écrire, Entrée ou un clic ailleurs enregistre,
+// Échap annule. Un texte vidé reprend sa valeur d'avant.
+function TodoText({ t, c }: { t: Todo; c: Cockpit }) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  // Le texte reste hors du contrôle de React pendant l'édition : on le remet à jour quand il change ailleurs.
+  useLayoutEffect(() => {
+    if (ref.current && document.activeElement !== ref.current) ref.current.textContent = t.text;
+  }, [t.text]);
+
+  function save() {
+    const el = ref.current;
+    if (!el) return;
+    const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 300);
+    if (!text) el.textContent = t.text;
+    else if (text !== t.text) c.editTodo(t, text);
+    else el.textContent = t.text;
+  }
+
+  function onKeyDown(e: ReactKeyboardEvent<HTMLSpanElement>) {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      e.currentTarget.blur();
+    } else if (e.key === "Escape") {
+      e.stopPropagation(); // ne referme pas le panneau
+      e.currentTarget.textContent = t.text;
+      e.currentTarget.blur();
+    }
+  }
+
+  return (
+    <span
+      ref={ref}
+      className="todo-edit"
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck={false}
+      role="textbox"
+      aria-label="Texte de la tâche"
+      onBlur={save}
+      onKeyDown={onKeyDown}
+    />
   );
 }
 

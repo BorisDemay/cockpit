@@ -28,6 +28,22 @@ export function useCockpit(onUnauthorized: () => void) {
     [list, setList],
   );
 
+  const editTodo = useCallback(
+    async (t: Todo, text: string) => {
+      if (!list) return;
+      const optimistic = list.map((x) => (x.id === t.id ? { ...x, text } : x));
+      setList(optimistic);
+      try {
+        const updated = await api<Todo>(`/api/todos/${t.id}`, { method: "PATCH", body: { text } });
+        setList(optimistic.map((x) => (x.id === t.id ? updated : x)));
+      } catch (err) {
+        setList(list);
+        setActionError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [list, setList],
+  );
+
   // « #nas Changer le câble » → tag « nas »
   const addTodo = useCallback(
     async (raw: string) => {
@@ -56,6 +72,7 @@ export function useCockpit(onUnauthorized: () => void) {
     actionError,
     clearActionError: () => setActionError(null),
     toggleTodo,
+    editTodo,
     addTodo,
   };
 }
