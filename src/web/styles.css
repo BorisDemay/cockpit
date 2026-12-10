@@ -35,7 +35,8 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 
 /* Mise en page */
 .page { padding: 0 32px 96px; max-width: 1760px; margin: 0 auto; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; padding-top: 18px; }
+.top { display: grid; gap: 16px; padding-top: 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; padding-top: 22px; }
 .main { display: grid; gap: 16px; min-width: 0; }
 .main > section { margin-top: 36px; }
 .summary { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
@@ -51,7 +52,7 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .bar-actions button:hover { border-color: var(--fg); }
 
 /* Alertes */
-.alerts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.alerts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .alerts li {
   display: flex; flex-direction: column; gap: 2px;
   background: var(--card); box-shadow: 0 0 0 1px var(--line); border-top: 5px solid var(--line);

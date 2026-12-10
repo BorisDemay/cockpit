@@ -23,8 +23,8 @@ export function App() {
   return <Dashboard onLogout={() => setAuth("out")} />;
 }
 
-// En haut : la barre avec les chiffres, la phrase d'état et les alertes, puis tous les services.
-// Les conteneurs suivent en dessous ; la todo occupe la droite de la page.
+// En haut, sur toute la largeur : la barre avec les chiffres, la phrase d'état et les alertes.
+// Dessous : tous les services puis les conteneurs, avec la todo à droite.
 function Dashboard({ onLogout }: { onLogout: () => void }) {
   const c = useCockpit(onLogout);
   const f = useFacts(c);
@@ -38,10 +38,12 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     <div className="page">
       <TopBar c={c} f={f} onLogout={logout} />
       {c.actionError && <ErrorLine onClose={c.clearActionError}>{c.actionError}</ErrorLine>}
+      <div className="top">
+        <h1 className="summary">{summary(c, f)}</h1>
+        <Alerts f={f} />
+      </div>
       <div className="layout">
         <main className="main">
-          <h1 className="summary">{summary(c, f)}</h1>
-          <Alerts f={f} />
           <Services services={c.services} />
           <Containers f={f} />
         </main>
