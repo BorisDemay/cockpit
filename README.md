@@ -47,9 +47,23 @@ npm test
 
 L'interface est servie sur http://nas.local:8080. Le fichier `.env` du NAS (`/srv/cockpit/.env`, root 600) contient le hash du mot de passe et le secret de session.
 
-Pour changer le mot de passe :
+### Mot de passe oublié
+
+Un lien de réinitialisation, valable une heure et une seule fois :
+
+```bash
+ssh admin@nas.local "sudo -n docker exec cockpit node dist/server/reset-link.js"
+# → http://nas.local:8080/reset#<jeton>
+```
+
+Le lien ouvre un formulaire de nouveau mot de passe (12 caractères minimum). Le nouveau hash est enregistré dans `/state/password.json` et remplace celui du `.env`. Les sessions ouvertes avant le changement sont refusées, et le blocage des tentatives de connexion est levé.
+
+Le limiteur (5 échecs par IP en 15 minutes) ne vit qu'en mémoire : relancer le conteneur (`sudo -n docker restart cockpit`) le vide aussi.
+
+Pour revenir au mot de passe du `.env` :
 
 ```bash
 npm run hash-password -- 'nouveau-mot-de-passe'
-# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du NAS, puis relancer le workflow (ou ./deploy.sh)
+# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du NAS,
+# supprimer /srv/cockpit-data/state/password.json, puis relancer le workflow (ou ./deploy.sh)
 ```

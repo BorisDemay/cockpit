@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
@@ -12,9 +12,11 @@ import {
   LoginLimiter,
   SESSION_COOKIE,
   SESSION_TTL_MS,
+  hashPassword,
   verifyPassword,
 } from "./auth.js";
 import { cached } from "./cache.js";
+import { consumeResetToken, MIN_PASSWORD_LENGTH } from "./reset.js";
 import { config } from "./config.js";
 import { loadClimate, loadContainers, loadEnergy, loadHost } from "./sources.js";
 import { loadKeywords, loadServices, withKeywords, withStatus } from "./services.js";
@@ -28,6 +30,11 @@ const climate = cached(60_000, () => loadClimate(config.climatUrl));
 const todos = createTodoStore(config.stateDir, config.todoSeedFile);
 const crcStore = JsonStore.in<CrcHistory>(config.stateDir, "crc-history.json", () => ({}));
 const limiter = new LoginLimiter();
+// Mot de passe choisi via un lien de réinitialisation : il remplace COCKPIT_PASSWORD_HASH du .env.
+const passwordStore = JsonStore.in<{ hash: string | null; changedAt: number }>(config.stateDir, "password.json", () => ({
+  hash: null,
+  changedAt: 0,
+}));
 
 const app = new Hono();
 
@@ -51,11 +58,35 @@ app.post("/api/login", async (c) => {
   if (limiter.blocked(ip)) return c.json({ error: "Trop de tentatives, réessaie dans 15 minutes." }, 429);
   const body = await c.req.json<{ password?: unknown }>().catch(() => ({}) as { password?: unknown });
   const password = typeof body.password === "string" ? body.password : "";
-  if (!password || !(await verifyPassword(password, config.passwordHash))) {
+  const stored = await passwordStore.get();
+  if (!password || !(await verifyPassword(password, stored.hash ?? config.passwordHash))) {
     limiter.fail(ip);
     return c.json({ error: "Mot de passe incorrect." }, 401);
   }
   limiter.reset(ip);
+  openSession(c);
+  return c.json({ ok: true });
+});
+
+// Nouveau mot de passe via le lien de réinitialisation (voir reset-link.ts).
+app.post("/api/reset", async (c) => {
+  const body = await c.req.json<{ token?: unknown; password?: unknown }>().catch(() => ({}) as Record<string, unknown>);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return c.json({ error: `Le mot de passe doit faire au moins ${MIN_PASSWORD_LENGTH} caractères.` }, 400);
+  }
+  if (!(await consumeResetToken(config.stateDir, body.token))) {
+    return c.json({ error: "Lien invalide, expiré ou déjà utilisé." }, 400);
+  }
+  const hash = await hashPassword(password);
+  await passwordStore.update(() => ({ hash, changedAt: Date.now() }));
+  limiter.clear();
+  console.log("Mot de passe réinitialisé par lien.");
+  openSession(c);
+  return c.json({ ok: true });
+});
+
+function openSession(c: Context): void {
   setCookie(c, SESSION_COOKIE, createSession(config.sessionSecret), {
     httpOnly: true,
     sameSite: "Strict",
@@ -63,8 +94,7 @@ app.post("/api/login", async (c) => {
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
   });
-  return c.json({ ok: true });
-});
+}
 
 app.post("/api/logout", (c) => {
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
@@ -73,7 +103,8 @@ app.post("/api/logout", (c) => {
 
 // Tout le reste de /api exige une session valide.
 app.use("/api/*", async (c, next) => {
-  if (!isValidSession(getCookie(c, SESSION_COOKIE), config.sessionSecret)) {
+  const { changedAt } = await passwordStore.get();
+  if (!isValidSession(getCookie(c, SESSION_COOKIE), config.sessionSecret, Date.now(), changedAt)) {
     return c.json({ error: "Non connecté." }, 401);
   }
   // Les requêtes qui modifient quelque chose doivent être du JSON (bloque les formulaires cross-site).

@@ -11,15 +11,36 @@ import "./styles.css";
 
 type AuthState = "checking" | "in" | "out";
 
+// Lien de réinitialisation : /reset#<jeton>. Le jeton est lu puis retiré de l'adresse.
+function takeResetToken(): string | null {
+  if (location.pathname !== "/reset") return null;
+  const token = location.hash.slice(1);
+  history.replaceState(null, "", "/");
+  return token || null;
+}
+
 export function App() {
   const [auth, setAuth] = useState<AuthState>("checking");
+  const [resetToken, setResetToken] = useState(takeResetToken);
 
   useEffect(() => {
+    if (resetToken) return;
     api("/api/me")
       .then(() => setAuth("in"))
       .catch((err) => setAuth(err instanceof Unauthorized ? "out" : "in"));
-  }, []);
+  }, [resetToken]);
 
+  if (resetToken) {
+    return (
+      <Reset
+        token={resetToken}
+        onDone={() => {
+          setResetToken(null);
+          setAuth("in");
+        }}
+      />
+    );
+  }
   if (auth === "checking") return null;
   if (auth === "out") return <Login onDone={() => setAuth("in")} />;
   return <Dashboard onLogout={() => setAuth("out")} />;
@@ -90,6 +111,50 @@ function Login({ onDone }: { onDone: () => void }) {
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={busy || !password}>
           {busy ? "Connexion…" : "Entrer"}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function Reset({ token, onDone }: { token: string; onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const tooShort = password.length < 12;
+  const mismatch = confirm.length > 0 && confirm !== password;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (tooShort || password !== confirm) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/reset", { method: "POST", body: { token, password } });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Unauthorized ? "Lien invalide." : err instanceof Error ? err.message : "Erreur");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="login">
+      <form onSubmit={submit}>
+        <h1 className="brand">
+          <Logo size={34} /> cockpit
+        </h1>
+        <label htmlFor="new-password">Nouveau mot de passe</label>
+        <input id="new-password" type="password" autoComplete="new-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        <label htmlFor="confirm-password">Encore une fois</label>
+        <input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <p className="hint">Au moins 12 caractères.</p>
+        {mismatch && <p className="error">Les deux mots de passe sont différents.</p>}
+        {error && <p className="error">{error}</p>}
+        <button type="submit" disabled={busy || tooShort || password !== confirm}>
+          {busy ? "Enregistrement…" : "Changer le mot de passe"}
         </button>
       </form>
     </main>

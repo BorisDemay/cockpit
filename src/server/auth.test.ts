@@ -34,3 +34,18 @@ test("le limiteur bloque après 5 échecs puis se libère", () => {
   assert.equal(l.blocked("autre", 10), false);
   assert.equal(l.blocked("ip", 2000), false);
 });
+
+test("une session ouverte avant un changement de mot de passe est refusée", () => {
+  const now = Date.now();
+  const token = createSession(SECRET, now);
+  assert.equal(isValidSession(token, SECRET, now + 10, now), true);
+  assert.equal(isValidSession(token, SECRET, now + 10, now + 1), false);
+});
+
+test("le limiteur peut être vidé", () => {
+  const l = new LoginLimiter(1, 1000);
+  l.fail("ip", 0);
+  assert.equal(l.blocked("ip", 10), true);
+  l.clear();
+  assert.equal(l.blocked("ip", 10), false);
+});

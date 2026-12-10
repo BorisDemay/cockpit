@@ -39,7 +39,8 @@ export function createSession(secret: string, now = Date.now()): string {
   return `${payload}.${sign(payload, secret)}`;
 }
 
-export function isValidSession(token: string | undefined, secret: string, now = Date.now()): boolean {
+// notBefore : les sessions ouvertes avant cette date (changement de mot de passe) sont refusées.
+export function isValidSession(token: string | undefined, secret: string, now = Date.now(), notBefore = 0): boolean {
   if (!token) return false;
   const i = token.lastIndexOf(".");
   if (i < 0) return false;
@@ -48,7 +49,7 @@ export function isValidSession(token: string | undefined, secret: string, now = 
   const expected = Buffer.from(sign(payload, secret));
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false;
   const expires = Number(payload.split(".")[0]);
-  return Number.isFinite(expires) && expires > now;
+  return Number.isFinite(expires) && expires > now && expires - SESSION_TTL_MS >= notBefore;
 }
 
 // Limite les tentatives de connexion : 5 échecs par IP sur 15 minutes.
@@ -66,6 +67,10 @@ export class LoginLimiter {
 
   reset(ip: string): void {
     this.failures.delete(ip);
+  }
+
+  clear(): void {
+    this.failures.clear();
   }
 
   private recent(ip: string, now: number): number[] {
