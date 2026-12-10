@@ -89,7 +89,7 @@ export function useSearch(c: Cockpit) {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       const el = document.activeElement;
-      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
       if ((e.key === "/" && !typing) || (e.key === "k" && (e.ctrlKey || e.metaKey))) {
         e.preventDefault();
         input.current?.focus();
