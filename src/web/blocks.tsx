@@ -1,5 +1,5 @@
 // Les blocs du tableau de bord : barre du haut, alertes, services, conteneurs et todo.
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { countByLevel, levelOf, RANK, stateText } from "./containers";
 import { ago, bytes, nf } from "./format";
@@ -39,7 +39,7 @@ export function summary(c: Cockpit, f: Facts): string {
 
 /* ---------- Barre du haut ---------- */
 
-export function TopBar({ c, f, search, extra, onLogout }: { c: Cockpit; f: Facts; search: ReactNode; extra?: ReactNode; onLogout: () => void }) {
+export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; search: ReactNode; onLogout: () => void }) {
   const e = f.energy;
   const at = f.o ? new Date(f.o.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : null;
   const chips = f.o
@@ -61,7 +61,7 @@ export function TopBar({ c, f, search, extra, onLogout }: { c: Cockpit; f: Facts
         ))}
       </div>
       <span className="bar-actions">
-        {extra}
+        <TodoMenu c={c} />
         {search}
         <button onClick={c.refresh} disabled={c.loading} title={at ? `Mis à jour à ${at}` : undefined}>
           {c.loading ? "…" : "Actualiser"}
@@ -171,29 +171,50 @@ export function Containers({ f }: { f: Facts }) {
 
 /* ---------- Todo ---------- */
 
-export function Todos({ c }: { c: Cockpit }) {
+// La todo tient dans un bouton « À faire » de la barre du haut ; un clic déroule la liste.
+// Échap ou un clic en dehors la referme.
+export function TodoMenu({ c }: { c: Cockpit }) {
+  const [open, setOpen] = useState(false);
   const [showDone, setShowDone] = useState(false);
-  const open = c.todos.filter((t) => !t.done);
+  const ref = useRef<HTMLDivElement>(null);
+  const todos = c.todos.filter((t) => !t.done);
   const done = c.todos.filter((t) => t.done).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <section className="todos">
-      <h2>
-        À faire {open.length > 0 && <span className="count">{open.length}</span>}
-      </h2>
-      <TodoAdd c={c} />
-      <ul>
-        {open.map((t) => (
-          <TodoItem key={t.id} t={t} c={c} />
-        ))}
-        {showDone && done.slice(0, 10).map((t) => <TodoItem key={t.id} t={t} c={c} />)}
-      </ul>
-      {open.length === 0 && <p className="soft">Rien à faire.</p>}
-      {done.length > 0 && (
-        <button className="more" onClick={() => setShowDone((v) => !v)}>
-          {showDone ? "Masquer les tâches faites" : `Voir les ${Math.min(done.length, 10)} dernières faites`}
-        </button>
+    <div className="todo-menu" ref={ref}>
+      <button className={`todo-button ${open ? "todo-button-on" : ""}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        À faire {todos.length > 0 && <span className="count">{todos.length}</span>}
+      </button>
+      {open && (
+        <div className="todo-panel">
+          <TodoAdd c={c} />
+          <ul className="todo-list">
+            {todos.map((t) => (
+              <TodoItem key={t.id} t={t} c={c} />
+            ))}
+            {showDone && done.slice(0, 10).map((t) => <TodoItem key={t.id} t={t} c={c} />)}
+          </ul>
+          {todos.length === 0 && <p className="soft">Rien à faire.</p>}
+          {done.length > 0 && (
+            <button className="more" onClick={() => setShowDone((v) => !v)}>
+              {showDone ? "Masquer les tâches faites" : `Voir les ${Math.min(done.length, 10)} dernières faites`}
+            </button>
+          )}
+        </div>
       )}
-    </section>
+    </div>
   );
 }
 

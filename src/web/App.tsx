@@ -3,9 +3,8 @@ import "@fontsource/bricolage-grotesque/500.css";
 import "@fontsource/bricolage-grotesque/700.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, Unauthorized } from "./api";
-import { Alerts, Containers, ErrorLine, Services, summary, Todos, TopBar, useFacts } from "./blocks";
+import { Alerts, Containers, ErrorLine, Services, summary, TopBar, useFacts } from "./blocks";
 import { SearchBox, SearchResults, useSearch } from "./search";
-import { DesignIndex, DesignNav, TodoBeside, TodoDrawer, TodoMenu, TodoSection, TodoStrip } from "./todo-designs";
 import { useCockpit } from "./useCockpit";
 import "./styles.css";
 
@@ -22,22 +21,13 @@ export function App() {
 
   if (auth === "checking") return null;
   if (auth === "out") return <Login onDone={() => setAuth("in")} />;
-  // /design et /design/1 à 5 : propositions pour la todo (temporaire).
-  const m = location.pathname.match(/^\/designs?(?:\/([1-5]))?\/?$/);
-  if (m && !m[1]) return <DesignIndex />;
-  const variant = m ? Number(m[1]) : 0;
-  return (
-    <>
-      <Dashboard onLogout={() => setAuth("out")} variant={variant} />
-      {m && <DesignNav current={variant} />}
-    </>
-  );
+  return <Dashboard onLogout={() => setAuth("out")} />;
 }
 
-// En haut, sur toute la largeur : la barre avec les chiffres et la recherche, la phrase d'état et les alertes.
-// Dessous : tous les services puis les conteneurs, avec la todo à droite.
+// En haut, sur toute la largeur : la barre (chiffres, todo, recherche), la phrase d'état et les alertes.
+// Dessous : tous les services rangés par catégorie, puis les conteneurs.
 // Pendant une recherche, la page s'estompe et les résultats s'affichent au centre.
-function Dashboard({ onLogout, variant = 0 }: { onLogout: () => void; variant?: number }) {
+function Dashboard({ onLogout }: { onLogout: () => void }) {
   const c = useCockpit(onLogout);
   const f = useFacts(c);
   const s = useSearch(c);
@@ -50,7 +40,7 @@ function Dashboard({ onLogout, variant = 0 }: { onLogout: () => void; variant?: 
   return (
     <div className={`page ${s.active ? "searching" : ""}`}>
       <div className="head">
-        <TopBar c={c} f={f} search={<SearchBox s={s} />} extra={variant === 1 && <TodoMenu c={c} />} onLogout={logout} />
+        <TopBar c={c} f={f} search={<SearchBox s={s} />} onLogout={logout} />
         {s.active && <SearchResults s={s} />}
       </div>
       {s.active && <div className="backdrop" onClick={s.close} />}
@@ -58,26 +48,13 @@ function Dashboard({ onLogout, variant = 0 }: { onLogout: () => void; variant?: 
       <div className="dimmable">
         <div className="top">
           <h1 className="summary">{summary(c, f)}</h1>
-          {variant === 3 ? (
-            <div className="td3-row">
-              <Alerts f={f} />
-              <TodoBeside c={c} />
-            </div>
-          ) : (
-            <Alerts f={f} />
-          )}
-          {variant === 5 && <TodoStrip c={c} />}
+          <Alerts f={f} />
         </div>
-        <div className={variant ? "layout-full" : "layout"}>
-          <main className="main">
-            <Services services={c.services} />
-            {variant === 4 && <TodoSection c={c} />}
-            <Containers f={f} />
-          </main>
-          {!variant && <Todos c={c} />}
-        </div>
+        <main className="main">
+          <Services services={c.services} />
+          <Containers f={f} />
+        </main>
       </div>
-      {variant === 2 && <TodoDrawer c={c} />}
     </div>
   );
 }

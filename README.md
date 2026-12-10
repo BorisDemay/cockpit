@@ -5,7 +5,7 @@ Tableau de bord du homelab, qui remplace Homarr (même adresse : http://nas.loca
 - **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour) ;
 - **les services**, tous visibles sans faire défiler : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
 - **les conteneurs** en dessous, les arrêtés masqués par défaut ;
-- **une todo** persistante, à droite.
+- **une todo** persistante, derrière le bouton « À faire » de la barre du haut.
 
 Une **recherche** dans la barre du haut (raccourci `/` ou `Ctrl+K`) trouve services, conteneurs, tâches et alertes : la page s'estompe et les résultats s'affichent en grand au centre, à chaque touche. Entrée ouvre le service (ou le port local du conteneur), coche une tâche, ou ajoute le texte tapé à la todo. Elle s'appuie sur des mots-clés :
 
