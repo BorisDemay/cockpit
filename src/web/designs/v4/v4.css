@@ -1,0 +1,25 @@
+/* 4 · Trois colonnes : état, services, todo. */
+.v4 { display: grid; grid-template-columns: 340px minmax(0, 1fr) 340px; }
+.v4-state { border-right: 1px solid var(--line); min-width: 0; }
+.v4-state-in { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; display: grid; gap: 14px; padding: 22px 20px 80px; }
+.v4-hello { font-size: 25px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 6px; }
+.v4-hello .cm-soft { font-weight: 500; }
+.v4 .cm-acards { grid-template-columns: 1fr; }
+.v4 .cm-acards li { padding: 8px 12px; }
+.v4 .cm-a-detail { font-size: 14px; }
+.v4 .cm-stat-value { font-size: 28px; }
+.v4-main { display: grid; align-content: start; gap: 18px; padding: 22px 28px 96px; min-width: 0; }
+.v4-main .cm-svc-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.v4-main .cm-tile { padding: 10px; }
+.v4-main .cm-tile-name { font-size: 16px; }
+.v4-main > .cm-containers { margin-top: 36px; }
+@media (max-width: 1200px) {
+  .v4 { grid-template-columns: 300px minmax(0, 1fr); }
+  .v4 .cm-side { grid-column: 1 / -1; }
+}
+@media (max-width: 1000px) {
+  .v4 { grid-template-columns: 1fr; }
+  .v4-state { border-right: 0; }
+  .v4-state-in { position: static; max-height: none; }
+  .v4-main { padding: 20px 18px 48px; }
+}

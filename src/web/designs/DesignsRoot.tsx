@@ -63,8 +63,8 @@ function Index() {
       <header>
         <h1>cockpit / designs</h1>
         <p>
-          Cinq variantes du Lanceur, toutes branchées sur les vraies données : même idée (une phrase, du gros texte,
-          les services en tuiles), rangée de cinq façons. Le tableau de bord actuel reste sur <a href="/">/</a>.
+          Cinq mises en page de « Clair », toutes branchées sur les vraies données : alertes, chiffres et tous les services
+          visibles sans faire défiler, les conteneurs en dessous, la todo sur le côté. Le tableau de bord actuel reste sur <a href="/">/</a>.
         </p>
       </header>
       <ol>

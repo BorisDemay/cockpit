@@ -1,0 +1,14 @@
+/* 5 · Todo à gauche, services en icônes, groupes côte à côte. */
+.v5 { display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+.v5 .cm-side { border-right: 1px solid var(--line); }
+.v5-main { display: grid; align-content: start; gap: 18px; padding: 22px 32px 96px; min-width: 0; }
+.v5 .cm-svc-icons { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.v5 .cm-svc-icons .cm-svc-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.v5 .cm-svc-icons .cm-tile { width: auto; min-width: 98px; min-height: 84px; padding: 10px 10px; }
+.v5 .cm-svc-icons .cm-tile-icon { font-size: 26px; }
+.v5-main > .cm-containers { margin-top: 36px; }
+@media (max-width: 1000px) {
+  .v5 { grid-template-columns: 1fr; }
+  .v5 .cm-side { order: 2; border-right: 0; }
+  .v5-main { padding: 20px 18px 48px; }
+}

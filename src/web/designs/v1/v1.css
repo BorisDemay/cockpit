@@ -1,0 +1,8 @@
+/* 1 · Todo à droite, services en colonnes par groupe. */
+.v1 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.v1-main { display: grid; align-content: start; gap: 18px; padding: 22px 32px 96px; min-width: 0; }
+.v1 .cm-svc-columns { gap: 10px; }
+.v1 .cm-svc-columns .cm-tile-name { font-size: 16px; }
+.v1 .cm-svc-columns .cm-tile { padding: 10px; }
+.v1-main > .cm-containers { margin-top: 36px; }
+@media (max-width: 1000px) { .v1 { grid-template-columns: 1fr; } .v1-main { padding: 20px 18px 48px; } }
