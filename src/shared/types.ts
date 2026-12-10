@@ -23,6 +23,7 @@ export interface ContainerInfo {
   restartCount: number;
   exitCode: number | null;
   ports: string[];
+  keywords?: string[]; // mots-clés pour la recherche (config/keywords.json et service lié)
 }
 
 export interface PoolInfo {
@@ -116,6 +117,7 @@ export interface ServiceTile {
   group: string;
   container?: string;
   description?: string;
+  keywords?: string[]; // mots-clés pour la recherche
 }
 
 export interface ServiceWithStatus extends ServiceTile {

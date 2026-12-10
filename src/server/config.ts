@@ -30,6 +30,7 @@ export const config = {
   hostStatusFile: env("HOST_STATUS_FILE", "/host/host.json"),
   stateDir: env("STATE_DIR", "/state"),
   servicesFile: env("SERVICES_FILE", resolve("config/services.json")),
+  keywordsFile: env("KEYWORDS_FILE", resolve("config/keywords.json")),
   todoSeedFile: env("TODO_SEED_FILE", resolve("config/todo-seed.json")),
   webDir: env("WEB_DIR", "./dist/web"),
   expectedStopped: (process.env.EXPECTED_STOPPED ?? "").split(",").map((s) => s.trim()).filter(Boolean),

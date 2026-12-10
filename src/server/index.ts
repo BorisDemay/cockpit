@@ -17,7 +17,7 @@ import {
 import { cached } from "./cache.js";
 import { config } from "./config.js";
 import { loadClimate, loadContainers, loadEnergy, loadHost } from "./sources.js";
-import { loadServices, withStatus } from "./services.js";
+import { loadKeywords, loadServices, withKeywords, withStatus } from "./services.js";
 import { JsonStore } from "./store.js";
 import { cleanText, createTodoStore } from "./todos.js";
 
@@ -86,7 +86,14 @@ app.use("/api/*", async (c, next) => {
 app.get("/api/me", (c) => c.json({ ok: true }));
 
 app.get("/api/overview", async (c) => {
-  const [ctr, hst, nrg, clm] = await Promise.all([containers(), host(), energy(), climate()]);
+  const [ctr, hst, nrg, clm, tiles, kw] = await Promise.all([
+    containers(),
+    host(),
+    energy(),
+    climate(),
+    loadServices(config.servicesFile),
+    loadKeywords(config.keywordsFile),
+  ]);
   const crcHistory = await crcStore.update((h) => updateCrcHistory(h, hst.data));
   const stale = !hst.data || Date.now() - new Date(hst.data.collectedAt).getTime() > HOST_STALE_MS;
   const overview: Overview = {
@@ -99,7 +106,7 @@ app.get("/api/overview", async (c) => {
       crcHistory,
       expectedStopped: config.expectedStopped,
     }),
-    containers: ctr,
+    containers: ctr.data ? { ...ctr, data: withKeywords(ctr.data, tiles, kw) } : ctr,
     host: { ...hst, stale },
     energy: nrg,
     climate: clm,
