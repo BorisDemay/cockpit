@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api, Unauthorized } from "./api";
 import { Alerts, Containers, ErrorLine, Services, summary, Todos, TopBar, useFacts } from "./blocks";
 import { SearchBox, SearchResults, useSearch } from "./search";
+import { DesignIndex, DesignNav, TodoBeside, TodoDrawer, TodoMenu, TodoSection, TodoStrip } from "./todo-designs";
 import { useCockpit } from "./useCockpit";
 import "./styles.css";
 
@@ -21,13 +22,22 @@ export function App() {
 
   if (auth === "checking") return null;
   if (auth === "out") return <Login onDone={() => setAuth("in")} />;
-  return <Dashboard onLogout={() => setAuth("out")} />;
+  // /design et /design/1 à 5 : propositions pour la todo (temporaire).
+  const m = location.pathname.match(/^\/designs?(?:\/([1-5]))?\/?$/);
+  if (m && !m[1]) return <DesignIndex />;
+  const variant = m ? Number(m[1]) : 0;
+  return (
+    <>
+      <Dashboard onLogout={() => setAuth("out")} variant={variant} />
+      {m && <DesignNav current={variant} />}
+    </>
+  );
 }
 
 // En haut, sur toute la largeur : la barre avec les chiffres et la recherche, la phrase d'état et les alertes.
 // Dessous : tous les services puis les conteneurs, avec la todo à droite.
 // Pendant une recherche, la page s'estompe et les résultats s'affichent au centre.
-function Dashboard({ onLogout }: { onLogout: () => void }) {
+function Dashboard({ onLogout, variant = 0 }: { onLogout: () => void; variant?: number }) {
   const c = useCockpit(onLogout);
   const f = useFacts(c);
   const s = useSearch(c);
@@ -40,7 +50,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   return (
     <div className={`page ${s.active ? "searching" : ""}`}>
       <div className="head">
-        <TopBar c={c} f={f} search={<SearchBox s={s} />} onLogout={logout} />
+        <TopBar c={c} f={f} search={<SearchBox s={s} />} extra={variant === 1 && <TodoMenu c={c} />} onLogout={logout} />
         {s.active && <SearchResults s={s} />}
       </div>
       {s.active && <div className="backdrop" onClick={s.close} />}
@@ -48,16 +58,26 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       <div className="dimmable">
         <div className="top">
           <h1 className="summary">{summary(c, f)}</h1>
-          <Alerts f={f} />
+          {variant === 3 ? (
+            <div className="td3-row">
+              <Alerts f={f} />
+              <TodoBeside c={c} />
+            </div>
+          ) : (
+            <Alerts f={f} />
+          )}
+          {variant === 5 && <TodoStrip c={c} />}
         </div>
-        <div className="layout">
+        <div className={variant ? "layout-full" : "layout"}>
           <main className="main">
             <Services services={c.services} />
+            {variant === 4 && <TodoSection c={c} />}
             <Containers f={f} />
           </main>
-          <Todos c={c} />
+          {!variant && <Todos c={c} />}
         </div>
       </div>
+      {variant === 2 && <TodoDrawer c={c} />}
     </div>
   );
 }

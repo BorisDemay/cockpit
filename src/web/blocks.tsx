@@ -39,7 +39,7 @@ export function summary(c: Cockpit, f: Facts): string {
 
 /* ---------- Barre du haut ---------- */
 
-export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; search: ReactNode; onLogout: () => void }) {
+export function TopBar({ c, f, search, extra, onLogout }: { c: Cockpit; f: Facts; search: ReactNode; extra?: ReactNode; onLogout: () => void }) {
   const e = f.energy;
   const at = f.o ? new Date(f.o.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : null;
   const chips = f.o
@@ -61,6 +61,7 @@ export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; searc
         ))}
       </div>
       <span className="bar-actions">
+        {extra}
         {search}
         <button onClick={c.refresh} disabled={c.loading} title={at ? `Mis à jour à ${at}` : undefined}>
           {c.loading ? "…" : "Actualiser"}
@@ -196,7 +197,7 @@ export function Todos({ c }: { c: Cockpit }) {
   );
 }
 
-function TodoItem({ t, c }: { t: Todo; c: Cockpit }) {
+export function TodoItem({ t, c }: { t: Todo; c: Cockpit }) {
   return (
     <li className={t.done ? "todo-done" : ""}>
       <button className="check" role="checkbox" aria-checked={t.done} onClick={() => c.toggleTodo(t)} aria-label={t.done ? "Rouvrir" : "Cocher"}>
@@ -210,7 +211,7 @@ function TodoItem({ t, c }: { t: Todo; c: Cockpit }) {
   );
 }
 
-function TodoAdd({ c }: { c: Cockpit }) {
+export function TodoAdd({ c, placeholder = "Nouvelle tâche (#nas pour l'étiquette)" }: { c: Cockpit; placeholder?: string }) {
   const [text, setText] = useState("");
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -218,7 +219,7 @@ function TodoAdd({ c }: { c: Cockpit }) {
   }
   return (
     <form className="add" onSubmit={submit}>
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nouvelle tâche (#nas pour l'étiquette)" aria-label="Nouvelle tâche" />
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="Nouvelle tâche" />
       <button type="submit" disabled={!text.trim()}>
         Ajouter
       </button>
