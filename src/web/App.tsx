@@ -1,16 +1,10 @@
-import { useEffect, useState } from "react";
-import type { Overview, ServiceWithStatus, Todo } from "../shared/types";
+import "@fontsource/bricolage-grotesque/400.css";
+import "@fontsource/bricolage-grotesque/500.css";
+import "@fontsource/bricolage-grotesque/700.css";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, Unauthorized } from "./api";
-import { Alerts } from "./components/Alerts";
-import { Climate } from "./components/Climate";
-import { Containers } from "./components/Containers";
-import { Energy } from "./components/Energy";
-import { Header } from "./components/Header";
-import { Login } from "./components/Login";
-import { Services } from "./components/Services";
-import { Storage } from "./components/Storage";
-import { Todos } from "./components/Todos";
-import { usePoll } from "./usePoll";
+import { Alerts, Containers, ErrorLine, Services, summary, Todos, TopBar, useFacts } from "./blocks";
+import { useCockpit } from "./useCockpit";
 import "./styles.css";
 
 type AuthState = "checking" | "in" | "out";
@@ -29,12 +23,11 @@ export function App() {
   return <Dashboard onLogout={() => setAuth("out")} />;
 }
 
+// En haut : la barre avec les chiffres, la phrase d'état et les alertes, puis tous les services.
+// Les conteneurs suivent en dessous ; la todo occupe la droite de la page.
 function Dashboard({ onLogout }: { onLogout: () => void }) {
-  const overview = usePoll<Overview>("/api/overview", 30_000, onLogout);
-  const services = usePoll<ServiceWithStatus[]>("/api/services", 60_000, onLogout);
-  const todos = usePoll<Todo[]>("/api/todos", 120_000, onLogout);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const o = overview.data;
+  const c = useCockpit(onLogout);
+  const f = useFacts(c);
 
   async function logout() {
     await api("/api/logout", { method: "POST" }).catch(() => {});
@@ -43,28 +36,51 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
   return (
     <div className="page">
-      <Header host={o?.host.data ?? null} generatedAt={o?.generatedAt ?? null} loading={overview.loading} onRefresh={overview.refresh} onLogout={logout} />
-      {overview.error && <p className="source-error">Impossible de charger le tableau de bord : {overview.error}</p>}
-      {actionError && (
-        <p className="source-error" role="alert">
-          {actionError} <button className="ghost" onClick={() => setActionError(null)}>OK</button>
-        </p>
-      )}
-      {o && (
-        <main className="grid">
-          <Alerts alerts={o.alerts} />
-          <div className="col">
-            {services.data && services.data.length > 0 && <Services services={services.data} />}
-            <Containers source={o.containers} />
-          </div>
-          <div className="col">
-            {todos.data && <Todos todos={todos.data} onChange={todos.setData} onError={setActionError} />}
-            <Storage source={o.host} />
-            <Energy source={o.energy} />
-            <Climate source={o.climate} />
-          </div>
+      <TopBar c={c} f={f} onLogout={logout} />
+      {c.actionError && <ErrorLine onClose={c.clearActionError}>{c.actionError}</ErrorLine>}
+      <div className="layout">
+        <main className="main">
+          <h1 className="summary">{summary(c, f)}</h1>
+          <Alerts f={f} />
+          <Services services={c.services} />
+          <Containers f={f} />
         </main>
-      )}
+        <Todos c={c} />
+      </div>
     </div>
+  );
+}
+
+function Login({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/login", { method: "POST", body: { password } });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erreur");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="login">
+      <form onSubmit={submit}>
+        <h1 className="brand">cockpit</h1>
+        <label htmlFor="password">Mot de passe</label>
+        <input id="password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p className="error">{error}</p>}
+        <button type="submit" disabled={busy || !password}>
+          {busy ? "Connexion…" : "Entrer"}
+        </button>
+      </form>
+    </main>
   );
 }

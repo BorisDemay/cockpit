@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import type { Overview, ServiceWithStatus, Todo } from "../../shared/types";
-import { api } from "../api";
-import { usePoll } from "../usePoll";
+import type { Overview, ServiceWithStatus, Todo } from "../shared/types";
+import { api } from "./api";
+import { usePoll } from "./usePoll";
 
-// Les mêmes données que le tableau de bord, plus les actions sur la todo, pour chaque maquette.
+// Les données du tableau de bord (rechargées en continu) et les actions sur la todo.
 export function useCockpit(onUnauthorized: () => void) {
   const overview = usePoll<Overview>("/api/overview", 30_000, onUnauthorized);
   const services = usePoll<ServiceWithStatus[]>("/api/services", 60_000, onUnauthorized);

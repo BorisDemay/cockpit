@@ -1,13 +1,11 @@
 # cockpit
 
-Tableau de bord du homelab, qui remplace Homarr. Il regroupe sur une seule page :
+Tableau de bord du homelab, qui remplace Homarr (même adresse : http://nas.local:8080). Il tient sur une seule page :
 
-- **les alertes** : conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour ;
-- **les services** : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
-- **les conteneurs** : groupés par projet compose, avec filtre ;
-- **le stockage et les backups** : pools, disques, snapshots, backup restic de Vaultwarden ;
-- **l'électricité** (edf-dashboard) et **les clims** (climat-dashboard) ;
-- **une todo** persistante.
+- **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour) ;
+- **les services**, tous visibles sans faire défiler : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
+- **les conteneurs** en dessous, les arrêtés masqués par défaut ;
+- **une todo** persistante, à droite.
 
 ## Architecture
 
@@ -27,7 +25,7 @@ Le conteneur n'a aucun privilège : il tourne en uid 3000, avec un système de f
 ```bash
 npm install
 cp .env.example .env   # puis remplir le hash et le secret
-npm run dev            # API sur :7790, interface Vite sur :5180
+npm run dev            # API sur :8080, interface Vite sur :5180
 npm test
 ```
 
@@ -40,7 +38,7 @@ npm test
 ./deploy.sh collector  # installe aussi le collecteur et sa tâche cron
 ```
 
-L'interface est servie sur http://nas.local:7790. Le fichier `.env` du NAS (`/srv/cockpit/.env`, root 600) contient le hash du mot de passe et le secret de session.
+L'interface est servie sur http://nas.local:8080. Le fichier `.env` du NAS (`/srv/cockpit/.env`, root 600) contient le hash du mot de passe et le secret de session.
 
 Pour changer le mot de passe :
 

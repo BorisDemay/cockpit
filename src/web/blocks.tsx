@@ -1,0 +1,221 @@
+// Les blocs du tableau de bord : barre du haut, alertes, services, conteneurs et todo.
+import { useState, type FormEvent, type ReactNode } from "react";
+import type { ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
+import { countByLevel, levelOf, RANK, stateText } from "./containers";
+import { ago, bytes, nf } from "./format";
+import type { Cockpit } from "./useCockpit";
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+// Tous les chiffres dont la page a besoin, calculés une seule fois.
+export function useFacts(c: Cockpit) {
+  const o = c.overview;
+  const alerts = o?.alerts ?? [];
+  const containers = o?.containers.data ?? [];
+  const host = o?.host.data ?? null;
+  const temps = (o?.climate.data?.units ?? []).map((u) => u.roomTemp).filter((t): t is number => t !== null);
+  return {
+    o,
+    urgent: alerts.filter((a) => a.level !== "info").sort((a, b) => Number(b.level === "crit") - Number(a.level === "crit")),
+    infos: alerts.filter((a) => a.level === "info"),
+    containers,
+    counts: countByLevel(containers),
+    running: containers.filter((x) => x.state === "running").length,
+    pool: host?.pools.find((p) => p.name !== "boot-pool") ?? host?.pools[0] ?? null,
+    energy: o?.energy.data ?? null,
+    inside: temps.length ? temps.reduce((a, b) => a + b, 0) / temps.length : null,
+    outside: o?.climate.data?.outdoorTemp ?? null,
+  };
+}
+export type Facts = ReturnType<typeof useFacts>;
+
+export function summary(c: Cockpit, f: Facts): string {
+  if (!f.o) return c.error ? `Le tableau de bord ne répond pas (${c.error}).` : "Chargement…";
+  const n = f.urgent.length;
+  if (f.counts.crit > 0) return `${plural(f.counts.crit, "conteneur est en panne", "conteneurs sont en panne")}, et ${plural(n, "point", "points")} à voir.`;
+  if (n === 0) return "Tout tourne, rien à signaler.";
+  return `Tout tourne, mais ${plural(n, "point mérite", "points méritent")} un œil.`;
+}
+
+/* ---------- Barre du haut ---------- */
+
+export function TopBar({ c, f, onLogout }: { c: Cockpit; f: Facts; onLogout: () => void }) {
+  const e = f.energy;
+  const at = f.o ? new Date(f.o.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : null;
+  const chips = f.o
+    ? [
+        { key: "c", value: `${f.running}`, label: "conteneurs actifs", title: `sur ${f.containers.length}`, hot: f.counts.crit > 0 },
+        { key: "w", value: e?.currentPowerW != null ? `${nf(e.currentPowerW)} W` : "—", label: "en ce moment", title: e ? `hier ${nf(e.yesterdayKwh, 1)} kWh` : undefined },
+        { key: "t", value: f.inside != null ? `${nf(f.inside, 1)}°` : "—", label: "à l'intérieur", title: f.outside != null ? `dehors ${nf(f.outside, 1)}°` : undefined },
+        { key: "d", value: f.pool ? `${f.pool.capacityPct} %` : "—", label: f.pool ? `de ${f.pool.name} utilisé` : "stockage", title: f.pool ? `${bytes(f.pool.sizeBytes - f.pool.allocBytes)} libres` : undefined, hot: (f.pool?.capacityPct ?? 0) >= 85 },
+      ]
+    : [];
+  return (
+    <header className="bar">
+      <strong className="brand">cockpit</strong>
+      <div className="chips">
+        {chips.map((s) => (
+          <span key={s.key} className="chip" title={s.title}>
+            <strong className={s.hot ? "hot" : ""}>{s.value}</strong> {s.label}
+          </span>
+        ))}
+      </div>
+      <span className="bar-actions">
+        <button onClick={c.refresh} disabled={c.loading} title={at ? `Mis à jour à ${at}` : undefined}>
+          {c.loading ? "…" : "Actualiser"}
+        </button>
+        <button onClick={onLogout}>Déconnexion</button>
+      </span>
+    </header>
+  );
+}
+
+/* ---------- Alertes ---------- */
+
+export function Alerts({ f }: { f: Facts }) {
+  if (!f.o) return null;
+  const list = (alerts: typeof f.urgent) => (
+    <ul className="alerts">
+      {alerts.map((a) => (
+        <li key={a.id} className={`alert-${a.level}`}>
+          <span className="alert-source">{a.source}</span>
+          <span className="alert-title">{a.title}</span>
+          {a.detail && <span className="alert-detail">{a.detail}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div>
+      {f.urgent.length > 0 && list(f.urgent)}
+      {f.infos.length > 0 && (
+        <details className="infos">
+          <summary>Et {plural(f.infos.length, "information", "informations")}</summary>
+          {list(f.infos)}
+        </details>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Services ---------- */
+
+export function Services({ services }: { services: ServiceWithStatus[] }) {
+  return (
+    <div className="services">
+      {services.map((s) => (
+        <a key={s.name} href={s.url} target="_blank" rel="noreferrer noopener" className={`tile ${s.status === "crit" ? "tile-down" : ""}`} title={s.description}>
+          <span className="tile-icon" aria-hidden>{s.icon ?? "•"}</span>
+          <span className="tile-text">
+            <span className="tile-name">{s.name}</span>
+            {s.description && <span className="tile-desc">{s.description}</span>}
+          </span>
+          {s.status === "crit" && <span className="tile-flag">hors ligne</span>}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Conteneurs ---------- */
+
+const sinceText = (c: ContainerInfo) =>
+  c.state === "running" ? `depuis ${ago(c.startedAt).replace("il y a ", "")}` : c.finishedAt ? `arrêté ${ago(c.finishedAt)}` : "";
+
+export function Containers({ f }: { f: Facts }) {
+  const [all, setAll] = useState(false);
+  if (!f.o) return null;
+  if (f.o.containers.error) return <p className="error">Conteneurs indisponibles : {f.o.containers.error}</p>;
+  const list = f.containers;
+  const stopped = list.filter((c) => levelOf(c) === "info").length;
+  const shown = (all ? list : list.filter((c) => levelOf(c) !== "info")).sort((a, b) => RANK[levelOf(a)] - RANK[levelOf(b)] || a.name.localeCompare(b.name));
+  return (
+    <section>
+      <div className="section-head">
+        <h2>
+          Conteneurs <span className="soft">{f.running} actifs sur {list.length}</span>
+        </h2>
+        {stopped > 0 && (
+          <label className="toggle">
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Afficher les {stopped} arrêtés
+          </label>
+        )}
+      </div>
+      <ul className="ctrs">
+        {shown.map((c) => (
+          <li key={c.id} title={`${c.image} · ${c.status}`}>
+            <span className={`dot dot-${levelOf(c)}`} aria-label={stateText(c)} />
+            <span className="ctr-name">{c.name}</span>
+            <span className="soft">{levelOf(c) === "ok" ? sinceText(c) : stateText(c)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Todo ---------- */
+
+export function Todos({ c }: { c: Cockpit }) {
+  const [showDone, setShowDone] = useState(false);
+  const open = c.todos.filter((t) => !t.done);
+  const done = c.todos.filter((t) => t.done).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+  return (
+    <section className="todos">
+      <h2>
+        À faire {open.length > 0 && <span className="count">{open.length}</span>}
+      </h2>
+      <TodoAdd c={c} />
+      <ul>
+        {open.map((t) => (
+          <TodoItem key={t.id} t={t} c={c} />
+        ))}
+        {showDone && done.slice(0, 10).map((t) => <TodoItem key={t.id} t={t} c={c} />)}
+      </ul>
+      {open.length === 0 && <p className="soft">Rien à faire.</p>}
+      {done.length > 0 && (
+        <button className="more" onClick={() => setShowDone((v) => !v)}>
+          {showDone ? "Masquer les tâches faites" : `Voir les ${Math.min(done.length, 10)} dernières faites`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function TodoItem({ t, c }: { t: Todo; c: Cockpit }) {
+  return (
+    <li className={t.done ? "todo-done" : ""}>
+      <button className="check" role="checkbox" aria-checked={t.done} onClick={() => c.toggleTodo(t)} aria-label={t.done ? "Rouvrir" : "Cocher"}>
+        {t.done ? "✓" : ""}
+      </button>
+      <span className="todo-text">
+        {t.text}
+        {t.tag && <span className="tag">{t.tag}</span>}
+      </span>
+    </li>
+  );
+}
+
+function TodoAdd({ c }: { c: Cockpit }) {
+  const [text, setText] = useState("");
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await c.addTodo(text)) setText("");
+  }
+  return (
+    <form className="add" onSubmit={submit}>
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nouvelle tâche (#nas pour l'étiquette)" aria-label="Nouvelle tâche" />
+      <button type="submit" disabled={!text.trim()}>
+        Ajouter
+      </button>
+    </form>
+  );
+}
+
+export function ErrorLine({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  return (
+    <p className="error" role="alert">
+      {children} {onClose && <button onClick={onClose}>OK</button>}
+    </p>
+  );
+}
