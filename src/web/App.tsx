@@ -4,6 +4,7 @@ import "@fontsource/bricolage-grotesque/700.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, Unauthorized } from "./api";
 import { Alerts, Containers, ErrorLine, Services, summary, Todos, TopBar, useFacts } from "./blocks";
+import { SearchBox, SearchResults, useSearch } from "./search";
 import { useCockpit } from "./useCockpit";
 import "./styles.css";
 
@@ -23,11 +24,13 @@ export function App() {
   return <Dashboard onLogout={() => setAuth("out")} />;
 }
 
-// En haut, sur toute la largeur : la barre avec les chiffres, la phrase d'état et les alertes.
+// En haut, sur toute la largeur : la barre avec les chiffres et la recherche, la phrase d'état et les alertes.
 // Dessous : tous les services puis les conteneurs, avec la todo à droite.
+// Pendant une recherche, la page s'estompe et les résultats s'affichent au centre.
 function Dashboard({ onLogout }: { onLogout: () => void }) {
   const c = useCockpit(onLogout);
   const f = useFacts(c);
+  const s = useSearch(c);
 
   async function logout() {
     await api("/api/logout", { method: "POST" }).catch(() => {});
@@ -35,19 +38,25 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   }
 
   return (
-    <div className="page">
-      <TopBar c={c} f={f} onLogout={logout} />
-      {c.actionError && <ErrorLine onClose={c.clearActionError}>{c.actionError}</ErrorLine>}
-      <div className="top">
-        <h1 className="summary">{summary(c, f)}</h1>
-        <Alerts f={f} />
+    <div className={`page ${s.active ? "searching" : ""}`}>
+      <div className="head">
+        <TopBar c={c} f={f} search={<SearchBox s={s} />} onLogout={logout} />
+        {s.active && <SearchResults s={s} />}
       </div>
-      <div className="layout">
-        <main className="main">
-          <Services services={c.services} />
-          <Containers f={f} />
-        </main>
-        <Todos c={c} />
+      {s.active && <div className="backdrop" onClick={s.close} />}
+      {c.actionError && <ErrorLine onClose={c.clearActionError}>{c.actionError}</ErrorLine>}
+      <div className="dimmable">
+        <div className="top">
+          <h1 className="summary">{summary(c, f)}</h1>
+          <Alerts f={f} />
+        </div>
+        <div className="layout">
+          <main className="main">
+            <Services services={c.services} />
+            <Containers f={f} />
+          </main>
+          <Todos c={c} />
+        </div>
       </div>
     </div>
   );

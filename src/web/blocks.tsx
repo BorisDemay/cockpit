@@ -39,7 +39,7 @@ export function summary(c: Cockpit, f: Facts): string {
 
 /* ---------- Barre du haut ---------- */
 
-export function TopBar({ c, f, onLogout }: { c: Cockpit; f: Facts; onLogout: () => void }) {
+export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; search: ReactNode; onLogout: () => void }) {
   const e = f.energy;
   const at = f.o ? new Date(f.o.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : null;
   const chips = f.o
@@ -61,6 +61,7 @@ export function TopBar({ c, f, onLogout }: { c: Cockpit; f: Facts; onLogout: () 
         ))}
       </div>
       <span className="bar-actions">
+        {search}
         <button onClick={c.refresh} disabled={c.loading} title={at ? `Mis à jour à ${at}` : undefined}>
           {c.loading ? "…" : "Actualiser"}
         </button>

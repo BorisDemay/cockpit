@@ -7,6 +7,11 @@ Tableau de bord du homelab, qui remplace Homarr (même adresse : http://nas.loca
 - **les conteneurs** en dessous, les arrêtés masqués par défaut ;
 - **une todo** persistante, à droite.
 
+Une **recherche** dans la barre du haut (raccourci `/` ou `Ctrl+K`) trouve services, conteneurs, tâches et alertes : la page s'estompe et les résultats s'affichent en grand au centre, à chaque touche. Entrée ouvre le service (ou le port local du conteneur), coche une tâche, ou ajoute le texte tapé à la todo. Elle s'appuie sur des mots-clés :
+
+- `keywords` de chaque service dans `config/services.json` ;
+- `config/keywords.json` pour les conteneurs, par nom de conteneur (`containers`) ou par projet compose sans le préfixe `ix-` (`projects`). Un conteneur hérite aussi du nom et des mots-clés du service qui pointe sur lui.
+
 ## Architecture
 
 ```
