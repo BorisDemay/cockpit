@@ -11,6 +11,7 @@ import { Services } from "./components/Services";
 import { Storage } from "./components/Storage";
 import { Todos } from "./components/Todos";
 import { usePoll } from "./usePoll";
+import "./styles.css";
 
 type AuthState = "checking" | "in" | "out";
 

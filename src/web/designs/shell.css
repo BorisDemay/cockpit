@@ -1,0 +1,72 @@
+/* Coquille commune des maquettes : index, connexion, sélecteur. Volontairement neutre. */
+body { margin: 0; }
+
+.dz-index, .dz-login {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1c1c1c;
+  background: #fafaf9;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+.dz-index { padding: 64px 24px; }
+.dz-index > * { max-width: 760px; margin-inline: auto; }
+.dz-index h1 { font-size: 15px; font-weight: 600; margin: 0 0 12px; letter-spacing: 0.01em; }
+.dz-index header p { color: #5c5c5a; margin: 0 0 40px; line-height: 1.55; max-width: 60ch; }
+.dz-index header a { color: inherit; }
+.dz-index ol { list-style: none; padding: 0; border-top: 1px solid #e3e3e0; }
+.dz-index li a {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 8px;
+  padding: 18px 8px;
+  border-bottom: 1px solid #e3e3e0;
+  color: inherit;
+  text-decoration: none;
+}
+.dz-index li a:hover { background: #f0f0ed; }
+.dz-num { grid-row: span 3; font-variant-numeric: tabular-nums; color: #8a8a87; font-size: 15px; }
+.dz-name { font-size: 17px; font-weight: 600; }
+.dz-structure { margin-top: 4px; line-height: 1.5; }
+.dz-look { margin-top: 2px; color: #6e6e6b; font-size: 13px; }
+
+.dz-login { display: grid; place-items: center; }
+.dz-login form { display: grid; gap: 8px; width: 280px; }
+.dz-login h1 { font-size: 15px; margin: 0 0 16px; }
+.dz-login label { font-size: 13px; color: #5c5c5a; }
+.dz-login input { font: inherit; padding: 8px 10px; border: 1px solid #cfcfcb; border-radius: 6px; background: #fff; }
+.dz-login button { font: inherit; padding: 8px; border: 0; border-radius: 6px; background: #1c1c1c; color: #fff; cursor: pointer; }
+.dz-login button:disabled { opacity: 0.4; }
+.dz-login p { color: #b3261e; margin: 0; font-size: 13px; }
+
+@media (prefers-color-scheme: dark) {
+  .dz-index, .dz-login { background: #161616; color: #e6e6e3; }
+  .dz-index header p, .dz-look, .dz-login label { color: #9a9a96; }
+  .dz-index ol, .dz-index li a { border-color: #2e2e2c; }
+  .dz-index li a:hover { background: #1f1f1e; }
+  .dz-login input { background: #1f1f1e; border-color: #3a3a38; color: inherit; }
+  .dz-login button { background: #e6e6e3; color: #161616; }
+}
+
+.dz-switcher {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1000;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(20, 20, 20, 0.82);
+  border-radius: 6px;
+  font: 12px/1 ui-sans-serif, system-ui, sans-serif;
+  backdrop-filter: blur(4px);
+}
+.dz-switcher a {
+  color: #cfcfcb;
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.dz-switcher a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.dz-switcher a[aria-current="page"] { background: #f2f2ef; color: #141414; }
+@media print { .dz-switcher { display: none; } }
