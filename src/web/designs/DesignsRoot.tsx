@@ -63,8 +63,8 @@ function Index() {
       <header>
         <h1>cockpit / designs</h1>
         <p>
-          Cinq pistes pour le tableau de bord, toutes branchées sur les vraies données. Chacune change à la fois le style et la
-          façon de ranger l'information. Le tableau de bord actuel reste sur <a href="/">/</a>.
+          Cinq variantes du Lanceur, toutes branchées sur les vraies données : même idée (une phrase, du gros texte,
+          les services en tuiles), rangée de cinq façons. Le tableau de bord actuel reste sur <a href="/">/</a>.
         </p>
       </header>
       <ol>
