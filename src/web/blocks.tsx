@@ -3,6 +3,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { countByLevel, levelOf, RANK, stateText } from "./containers";
 import { ago, bytes, nf } from "./format";
+import { LogOut } from "lucide-react";
+import { Logo, ServiceIcon } from "./icons";
+import { ThemeToggle } from "./theme";
 import type { Cockpit } from "./useCockpit";
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
@@ -52,7 +55,9 @@ export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; searc
     : [];
   return (
     <header className="bar">
-      <strong className="brand">cockpit</strong>
+      <strong className="brand">
+        <Logo /> cockpit
+      </strong>
       <div className="chips">
         {chips.map((s) => (
           <span key={s.key} className="chip" title={s.title}>
@@ -63,10 +68,13 @@ export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; searc
       <span className="bar-actions">
         <TodoMenu c={c} />
         {search}
+        <ThemeToggle />
         <button onClick={c.refresh} disabled={c.loading} title={at ? `Mis à jour à ${at}` : undefined}>
           {c.loading ? "…" : "Actualiser"}
         </button>
-        <button onClick={onLogout}>Déconnexion</button>
+        <button className="icon-button" onClick={onLogout} aria-label="Déconnexion" title="Déconnexion">
+          <LogOut size={19} strokeWidth={2} aria-hidden />
+        </button>
       </span>
     </header>
   );
@@ -122,7 +130,9 @@ export function Services({ services }: { services: ServiceWithStatus[] }) {
 function tile(s: ServiceWithStatus) {
   return (
     <a key={s.name} href={s.url} target="_blank" rel="noreferrer noopener" className={`tile ${s.status === "crit" ? "tile-down" : ""}`} title={s.description}>
-      <span className="tile-icon" aria-hidden>{s.icon ?? "•"}</span>
+      <span className="tile-icon">
+        <ServiceIcon icon={s.icon} name={s.name} />
+      </span>
       <span className="tile-text">
         <span className="tile-name">{s.name}</span>
         {s.description && <span className="tile-desc">{s.description}</span>}
@@ -200,13 +210,25 @@ export function TodoMenu({ c }: { c: Cockpit }) {
       {open && (
         <div className="todo-panel">
           <TodoAdd c={c} />
-          <ul className="todo-list">
-            {todos.map((t) => (
-              <TodoItem key={t.id} t={t} c={c} />
-            ))}
-            {showDone && done.slice(0, 10).map((t) => <TodoItem key={t.id} t={t} c={c} />)}
-          </ul>
-          {todos.length === 0 && <p className="soft">Rien à faire.</p>}
+          {todos.length > 0 ? (
+            <ul className="todo-list">
+              {todos.map((t) => (
+                <TodoItem key={t.id} t={t} c={c} />
+              ))}
+            </ul>
+          ) : (
+            <p className="soft">Rien à faire.</p>
+          )}
+          {showDone && done.length > 0 && (
+            <>
+              <p className="todo-done-title">Faites récemment</p>
+              <ul className="todo-list">
+                {done.slice(0, 10).map((t) => (
+                  <TodoItem key={t.id} t={t} c={c} />
+                ))}
+              </ul>
+            </>
+          )}
           {done.length > 0 && (
             <button className="more" onClick={() => setShowDone((v) => !v)}>
               {showDone ? "Masquer les tâches faites" : `Voir les ${Math.min(done.length, 10)} dernières faites`}

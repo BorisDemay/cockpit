@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api, Unauthorized } from "./api";
 import { Alerts, Containers, ErrorLine, Services, summary, TopBar, useFacts } from "./blocks";
 import { SearchBox, SearchResults, useSearch } from "./search";
+import { Logo } from "./icons";
 import { useCockpit } from "./useCockpit";
 import "./styles.css";
 
@@ -81,7 +82,9 @@ function Login({ onDone }: { onDone: () => void }) {
   return (
     <main className="login">
       <form onSubmit={submit}>
-        <h1 className="brand">cockpit</h1>
+        <h1 className="brand">
+            <Logo size={34} /> cockpit
+          </h1>
         <label htmlFor="password">Mot de passe</label>
         <input id="password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="error">{error}</p>}

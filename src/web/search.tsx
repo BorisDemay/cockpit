@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import type { Alert, ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { levelOf, shortPort, stateText } from "./containers";
 import { ago } from "./format";
+import { ServiceIcon } from "./icons";
 import type { Cockpit } from "./useCockpit";
 
 const NAS = "nas.local";
@@ -187,7 +188,7 @@ function Row({ r }: { r: Result }) {
   switch (r.kind) {
     case "service":
       return (
-        <Line icon={r.s.icon ?? "•"} title={r.s.name} sub={[r.s.description, r.s.group, r.s.url.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")} keywords={r.s.keywords}>
+        <Line icon={<ServiceIcon icon={r.s.icon} name={r.s.name} size={30} />} title={r.s.name} sub={[r.s.description, r.s.group, r.s.url.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")} keywords={r.s.keywords}>
           <span className={`pill pill-${r.s.status === "unknown" ? "info" : r.s.status}`}>{r.s.status === "crit" ? "hors ligne" : r.s.status === "warn" ? "démarre" : r.s.status === "ok" ? "en ligne" : "lien"}</span>
         </Line>
       );
