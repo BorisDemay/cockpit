@@ -153,7 +153,8 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .check[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
 .todo-text { font-size: 16.5px; line-height: 1.35; }
 .todo-done .todo-text { text-decoration: line-through; color: var(--soft); }
-.todo-edit { border-radius: 5px; outline: none; cursor: text; padding: 1px 3px; margin: -1px -3px; }
+/* Un champ modifiable reçoit du navigateur des règles qui peuvent couper un mot en deux : on passe à la ligne entre les mots. */
+.todo-edit { border-radius: 5px; outline: none; cursor: text; padding: 1px 3px; margin: -1px -3px; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; line-break: auto; hyphens: manual; }
 .todo-edit:hover { background: var(--card-hi); }
 .todo-edit:focus { background: var(--card-hi); box-shadow: 0 0 0 1.5px var(--accent); text-decoration: none; color: var(--fg); }
 .tag { font-size: 13px; color: var(--soft); border: 1.5px solid var(--line); border-radius: 99px; padding: 0 7px; margin-left: 7px; white-space: nowrap; }
