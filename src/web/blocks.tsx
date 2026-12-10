@@ -101,20 +101,34 @@ export function Alerts({ f }: { f: Facts }) {
 
 /* ---------- Services ---------- */
 
+// Une rangée par catégorie, dans l'ordre de config/services.json, sur une grille commune
+// pour que les tuiles s'alignent d'une catégorie à l'autre.
 export function Services({ services }: { services: ServiceWithStatus[] }) {
+  const groups = [...new Set(services.map((s) => s.group))];
   return (
     <div className="services">
-      {services.map((s) => (
-        <a key={s.name} href={s.url} target="_blank" rel="noreferrer noopener" className={`tile ${s.status === "crit" ? "tile-down" : ""}`} title={s.description}>
-          <span className="tile-icon" aria-hidden>{s.icon ?? "•"}</span>
-          <span className="tile-text">
-            <span className="tile-name">{s.name}</span>
-            {s.description && <span className="tile-desc">{s.description}</span>}
-          </span>
-          {s.status === "crit" && <span className="tile-flag">hors ligne</span>}
-        </a>
+      {groups.map((g) => (
+        <section key={g} className="service-group">
+          <h3>{g}</h3>
+          <div className="service-grid">
+            {services.filter((s) => s.group === g).map(tile)}
+          </div>
+        </section>
       ))}
     </div>
+  );
+}
+
+function tile(s: ServiceWithStatus) {
+  return (
+    <a key={s.name} href={s.url} target="_blank" rel="noreferrer noopener" className={`tile ${s.status === "crit" ? "tile-down" : ""}`} title={s.description}>
+      <span className="tile-icon" aria-hidden>{s.icon ?? "•"}</span>
+      <span className="tile-text">
+        <span className="tile-name">{s.name}</span>
+        {s.description && <span className="tile-desc">{s.description}</span>}
+      </span>
+      {s.status === "crit" && <span className="tile-flag">hors ligne</span>}
+    </a>
   );
 }
 
