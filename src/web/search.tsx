@@ -7,7 +7,8 @@ import { ago } from "./format";
 import { hueClass, ServiceIcon } from "./icons";
 import type { Cockpit } from "./useCockpit";
 
-const NAS = "nas.local";
+// Le tableau de bord est servi par le NAS lui-même : son adresse est celle de la page.
+const NAS = window.location.hostname;
 
 type Result =
   | { kind: "service"; key: string; s: ServiceWithStatus; hue: string }
@@ -49,7 +50,9 @@ function containerUrl(c: ContainerInfo, services: ServiceWithStatus[]): string |
   for (const p of c.ports) {
     const i = p.lastIndexOf(":");
     const ip = i < 0 ? null : p.slice(0, i);
-    if (ip === null || ip === NAS || ip === "0.0.0.0") return `http://${NAS}:${p.slice(i + 1)}`;
+    // Tout port publié hors loopback est joignable à l'adresse par laquelle on consulte le NAS
+    const loopback = ip !== null && (ip.startsWith("127.") || ip === "::1" || ip === "[::1]");
+    if (!loopback) return `http://${NAS}:${p.slice(i + 1)}`;
   }
   return null;
 }

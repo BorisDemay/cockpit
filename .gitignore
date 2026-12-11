@@ -5,3 +5,8 @@ data/
 *.log
 .DS_Store
 *:Zone.Identifier
+
+# Configuration réelle du homelab (non versionnée) : voir config/*.example.json
+config/*.json
+!config/*.example.json
+deploy.env

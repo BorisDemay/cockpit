@@ -1,6 +1,6 @@
 # cockpit
 
-Tableau de bord du homelab, qui remplace Homarr (même adresse : http://nas.local:8080). Il tient sur une seule page :
+Tableau de bord d'un homelab sous TrueNAS SCALE, écrit pour remplacer Homarr. Il tient sur une seule page :
 
 - **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour) ;
 - **les services**, tous visibles sans faire défiler : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
@@ -25,45 +25,66 @@ navigateur ──▶ cockpit (Node, Hono + React) ──▶ docker-proxy ──�
 cron TrueNAS (root, */5) ──▶ cockpit-collector.py ──▶ host.json
 ```
 
-Le conteneur n'a aucun privilège : il tourne en uid 3000, avec un système de fichiers en lecture seule et `cap_drop: ALL`. Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`. Ce script est installé dans `/root/cockpit/` (root 700), jamais dans un dossier modifiable sans être root. Le proxy Docker n'autorise que la lecture des conteneurs : un POST ou l'accès aux images renvoie 403.
+Le conteneur n'a aucun privilège : il tourne en uid 3000, avec un système de fichiers en lecture seule et `cap_drop: ALL`. Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`. Ce script est installé dans un dossier root 700 (`COLLECTOR` dans `deploy.env`), jamais dans un dossier modifiable sans être root. Le proxy Docker n'autorise que la lecture des conteneurs : un POST ou l'accès aux images renvoie 403.
 
 ## Développement
 
 ```bash
 npm install
-cp .env.example .env   # puis remplir le hash et le secret
+cp .env.example .env   # puis remplir le hash et le secret, et pour le dev :
+                       #   STATE_DIR=./data/state  HOST_STATUS_FILE=./data/host.json
 npm run dev            # API sur :8080, interface Vite sur :5180
 npm test
 ```
 
-## Déploiement
+## Configuration
 
-### Manuel
+Les tuiles, les mots-clés de recherche et la todo de départ se lisent dans `config/` :
+
+| Fichier | Rôle |
+|---|---|
+| `services.json` | tuiles de lien, groupées par catégorie |
+| `keywords.json` | mots-clés des conteneurs pour la recherche |
+| `todo-seed.json` | tâches créées au premier démarrage |
+
+Ces fichiers décrivent un homelab réel : ils ne sont pas versionnés. Sans eux, cockpit lit les exemples `config/*.example.json`. Pour démarrer, copier les exemples et les adapter :
 
 ```bash
-./deploy.sh            # envoie le code sur le NAS, reconstruit, relance
+for f in services keywords todo-seed; do cp config/$f.example.json config/$f.json; done
+```
+
+## Déploiement
+
+La CI (`.github/workflows/ci.yml`) tourne sur les runners hébergés par GitHub : typecheck, tests et build à chaque push et pull request. Elle ne déploie rien et n'a aucun accès au NAS.
+
+Le déploiement se fait depuis le poste de développement :
+
+```bash
+cp deploy.env.example deploy.env   # une fois : hôte SSH, dossiers, URL
+./deploy.sh            # envoie le code et la config locale sur le serveur, reconstruit, relance
 ./deploy.sh collector  # installe aussi le collecteur et sa tâche cron
 ```
 
-L'interface est servie sur http://nas.local:8080. Le fichier `.env` du NAS (`/srv/cockpit/.env`, root 600) contient le hash du mot de passe et le secret de session.
+`deploy.sh` refuse de déployer sans `deploy.env` ni la vraie config (`config/*.json`). Le fichier `.env` du serveur (root 600, voir `.env.example`) contient le hash du mot de passe, le secret de session, l'adresse d'écoute (`BIND_ADDR`), le dossier de données (`COCKPIT_DATA_DIR`) et les conteneurs dont l'arrêt est normal (`EXPECTED_STOPPED`). Il ne quitte jamais le serveur, et `deploy.sh` refuse de déployer s'il manque une de ces trois dernières variables.
 
 ### Mot de passe oublié
 
 Un lien de réinitialisation, valable une heure et une seule fois :
 
 ```bash
-ssh admin@nas.local "sudo -n docker exec cockpit node dist/server/reset-link.js"
+# sur le serveur ; l'URL de base en argument, sinon PUBLIC_URL, sinon http://localhost:8080
+docker exec cockpit node dist/server/reset-link.js http://nas.local:8080
 # → http://nas.local:8080/reset#<jeton>
 ```
 
 Le lien ouvre un formulaire de nouveau mot de passe (12 caractères minimum). Le nouveau hash est enregistré dans `/state/password.json` et remplace celui du `.env`. Les sessions ouvertes avant le changement sont refusées, et le blocage des tentatives de connexion est levé.
 
-Le limiteur (5 échecs par IP en 15 minutes) ne vit qu'en mémoire : relancer le conteneur (`sudo -n docker restart cockpit`) le vide aussi.
+Le limiteur (5 échecs par IP en 15 minutes) ne vit qu'en mémoire : relancer le conteneur (`docker restart cockpit`) le vide aussi.
 
 Pour revenir au mot de passe du `.env` :
 
 ```bash
 npm run hash-password -- 'nouveau-mot-de-passe'
-# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du NAS,
-# supprimer /srv/cockpit-data/state/password.json, puis relancer le workflow (ou ./deploy.sh)
+# remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du serveur,
+# supprimer state/password.json dans le dossier de données, puis relancer ./deploy.sh
 ```

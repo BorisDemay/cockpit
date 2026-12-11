@@ -1,4 +1,4 @@
-# Déployé sur le NAS dans /srv/cockpit (voir deploy.sh).
+# Valeurs propres à l'hôte (adresse d'écoute, dossier de données) : dans le .env à côté de ce fichier.
 name: cockpit
 
 services:
@@ -7,13 +7,12 @@ services:
     container_name: cockpit
     restart: unless-stopped
     ports:
-      - "nas.local:8080:8080"
+      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
     env_file: .env
     environment:
       DOCKER_API: http://docker-proxy:2375
       HOST_STATUS_FILE: /host/host.json
       STATE_DIR: /state
-      EXPECTED_STOPPED: app-a-la-demande
     user: "3000:3000"
     read_only: true
     tmpfs:
@@ -22,8 +21,8 @@ services:
     security_opt:
       - no-new-privileges:true
     volumes:
-      - /srv/cockpit-data/host:/host:ro
-      - /srv/cockpit-data/state:/state
+      - ${COCKPIT_DATA_DIR:?COCKPIT_DATA_DIR manquant dans .env}/host:/host:ro
+      - ${COCKPIT_DATA_DIR:?COCKPIT_DATA_DIR manquant dans .env}/state:/state
     networks: [default, docker]
     depends_on: [docker-proxy]
 

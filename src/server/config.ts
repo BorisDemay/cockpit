@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 function env(name: string, fallback?: string): string {
@@ -19,19 +19,27 @@ try {
   /* pas de .env : normal en prod */
 }
 
+// config/<nom>.json s'il existe (configuration réelle, non versionnée), sinon l'exemple versionné.
+function configFile(name: string): string {
+  const real = resolve(`config/${name}.json`);
+  if (existsSync(real)) return real;
+  console.warn(`config/${name}.json absent : utilisation de config/${name}.example.json`);
+  return resolve(`config/${name}.example.json`);
+}
+
 export const config = {
   port: Number(env("PORT", "8080")),
   passwordHash: env("COCKPIT_PASSWORD_HASH"),
   sessionSecret: env("COCKPIT_SESSION_SECRET"),
   cookieSecure: env("COOKIE_SECURE", "false") === "true",
   dockerApi: env("DOCKER_API", "http://docker-proxy:2375"),
-  edfUrl: env("EDF_URL", "http://nas.local:8094"),
-  climatUrl: env("CLIMAT_URL", "http://nas.local:8083"),
+  edfUrl: env("EDF_URL", "http://localhost:8094"),
+  climatUrl: env("CLIMAT_URL", "http://localhost:8083"),
   hostStatusFile: env("HOST_STATUS_FILE", "/host/host.json"),
   stateDir: env("STATE_DIR", "/state"),
-  servicesFile: env("SERVICES_FILE", resolve("config/services.json")),
-  keywordsFile: env("KEYWORDS_FILE", resolve("config/keywords.json")),
-  todoSeedFile: env("TODO_SEED_FILE", resolve("config/todo-seed.json")),
+  servicesFile: env("SERVICES_FILE", configFile("services")),
+  keywordsFile: env("KEYWORDS_FILE", configFile("keywords")),
+  todoSeedFile: env("TODO_SEED_FILE", configFile("todo-seed")),
   webDir: env("WEB_DIR", "./dist/web"),
   expectedStopped: (process.env.EXPECTED_STOPPED ?? "").split(",").map((s) => s.trim()).filter(Boolean),
 };

@@ -1,0 +1,10 @@
+{
+  "projects": {
+    "cockpit": ["tableau de bord", "dashboard", "accueil"],
+    "monitoring": ["logs", "journaux", "supervision"]
+  },
+  "containers": {
+    "postgres": ["base de données", "sql"],
+    "redis": ["cache", "file d'attente"]
+  }
+}
