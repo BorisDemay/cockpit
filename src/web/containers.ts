@@ -14,7 +14,7 @@ export function stateText(c: ContainerInfo): string {
   return { restarting: "Redémarre", paused: "En pause", created: "Créé", dead: "Mort" }[c.state] ?? c.state;
 }
 
-// « 192.168.1.20:8080 » → « LAN 8080 », « 127.0.0.1:4100 » → « local 4100 », « 9000 » → « tous 9000 »
+// « 192.168.0.20:8080 » → « LAN 8080 », « 127.0.0.1:4100 » → « local 4100 », « 9000 » → « tous 9000 »
 export function shortPort(p: string): string {
   const i = p.lastIndexOf(":");
   if (i < 0) return `tous ${p}`;

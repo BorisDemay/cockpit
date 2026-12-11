@@ -1,7 +1,7 @@
 {
   "projects": {
-    "cockpit": ["tableau de bord", "dashboard", "accueil"],
-    "monitoring": ["logs", "journaux", "supervision"]
+    "monitoring": ["logs", "journaux", "supervision"],
+    "photos": ["images", "galerie"]
   },
   "containers": {
     "postgres": ["base de données", "sql"],

@@ -1,13 +1,13 @@
 [
-  { "group": "Médias", "name": "Jellyfin", "icon": "film", "url": "http://nas.local:8096", "container": "jellyfin", "description": "Films et séries", "keywords": ["films", "séries", "vidéo", "streaming"] },
-  { "group": "Médias", "name": "Audiobookshelf", "icon": "headphones", "url": "http://nas.local:13378", "container": "audiobookshelf", "description": "Livres audio", "keywords": ["livres", "audio", "podcast"] },
+  { "group": "Médias", "name": "Plex", "icon": "film", "url": "http://nas.local:32400/web", "container": "plex", "description": "Films et séries", "keywords": ["films", "séries", "vidéo", "streaming"] },
+  { "group": "Médias", "name": "Navidrome", "icon": "music", "url": "http://nas.local:4533", "container": "navidrome", "description": "Musique", "keywords": ["musique", "albums", "audio"] },
 
-  { "group": "Maison", "name": "Home Assistant", "icon": "bolt", "url": "http://nas.local:8123", "container": "homeassistant", "description": "Domotique", "keywords": ["domotique", "maison", "capteurs"] },
+  { "group": "Maison", "name": "Immich", "icon": "file", "url": "http://nas.local:2283", "container": "immich", "description": "Photos", "keywords": ["photos", "albums", "souvenirs"] },
   { "group": "Maison", "name": "Nextcloud", "icon": "file", "url": "http://nas.local:8443", "container": "nextcloud", "keywords": ["fichiers", "documents", "partage"] },
 
-  { "group": "Admin", "name": "TrueNAS", "icon": "server", "url": "https://nas.local", "keywords": ["nas", "stockage", "zfs", "snapshots"] },
-  { "group": "Admin", "name": "Grafana", "icon": "chart", "url": "http://nas.local:3000", "container": "grafana", "keywords": ["dashboards", "métriques", "monitoring"] },
-  { "group": "Admin", "name": "Pi-hole", "icon": "shield", "url": "http://nas.local:8081/admin", "container": "pihole", "keywords": ["dns", "adblock", "filtrage"] },
+  { "group": "Admin", "name": "NAS", "icon": "server", "url": "https://nas.local", "keywords": ["stockage", "zfs", "snapshots"] },
+  { "group": "Admin", "name": "Uptime Kuma", "icon": "gauge", "url": "http://nas.local:3001", "container": "uptime-kuma", "keywords": ["supervision", "disponibilité", "monitoring"] },
+  { "group": "Admin", "name": "AdGuard Home", "icon": "shield", "url": "http://nas.local:3000", "container": "adguard", "keywords": ["dns", "adblock", "filtrage"] },
 
-  { "group": "Projets", "name": "Portfolio", "icon": "globe", "url": "https://example.com", "container": "website", "keywords": ["site", "cv", "web"] }
+  { "group": "Projets", "name": "Blog", "icon": "globe", "url": "https://example.com", "container": "blog", "keywords": ["site", "articles", "web"] }
 ]

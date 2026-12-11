@@ -9,7 +9,7 @@
 
 Tableau de bord d'un homelab sous TrueNAS SCALE, écrit pour remplacer Homarr. Il tient sur une seule page :
 
-- **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour) ;
+- **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, sauvegarde en retard ou en échec, mises à jour) ;
 - **les services**, tous visibles sans faire défiler : les tuiles de lien, avec l'état du conteneur derrière chacune (`config/services.json`) ;
 - **les conteneurs** en dessous, les arrêtés masqués par défaut ;
 - **une todo** persistante, derrière le bouton « À faire » de la barre du haut. Le texte d'une tâche se modifie directement : un clic dessus, Entrée ou un clic ailleurs enregistre, Échap annule.
@@ -24,15 +24,24 @@ Une **recherche** dans la barre du haut (raccourci `/` ou `Ctrl+K`) trouve servi
 ## Architecture
 
 ```
-navigateur ──▶ cockpit (Node, Hono + React) ──▶ docker-proxy ──▶ docker.sock (lecture seule, réseau interne)
-                     │                     ├──▶ edf :8094, climat :8083 (HTTP LAN)
+navigateur ──▶ cockpit (Node, Hono + React) ──▶ docker-reader ──▶ docker.sock (réseau interne)
+                     │                     ├──▶ API énergie et climat (HTTP LAN)
                      │                     └──▶ /host/host.json (lecture seule)
                      └── /state (todo, historique CRC)
 
 cron TrueNAS (root, */5) ──▶ cockpit-collector.py ──▶ host.json
 ```
 
-Le conteneur n'a aucun privilège : il tourne en uid 3000, avec un système de fichiers en lecture seule et `cap_drop: ALL`. Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`. Ce script est installé dans un dossier root 700 (`COLLECTOR` dans `deploy.env`), jamais dans un dossier modifiable sans être root. Le proxy Docker n'autorise que la lecture des conteneurs : un POST ou l'accès aux images renvoie 403.
+## Sécurité
+
+- **Conteneur sans privilège** : uid 3000, système de fichiers en lecture seule, `cap_drop: ALL`, `no-new-privileges`, mémoire et nombre de processus limités. La vraie config est montée en lecture seule, jamais copiée dans l'image.
+- **Accès à Docker réduit au strict nécessaire.** Le cockpit ne parle jamais au socket Docker. Un second conteneur d'une centaine de lignes, sans dépendance, `docker-reader/reader.mjs`, est seul à y accéder. Il ne répond qu'à `GET /containers` et ne renvoie que les champs affichés : nom, image, état, santé, ports, projet compose, dates, code de sortie. Le cockpit, même compromis, ne peut donc lire ni les variables d'environnement des autres conteneurs, ni leurs journaux, ni leurs fichiers. Un simple proxy filtrant par URL ne suffirait pas : l'inspection d'un conteneur, utile pour la santé, renvoie aussi ses variables d'environnement.
+- **Root sur l'hôte, à part.** Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`, installé dans un dossier root 700 (`COLLECTOR` dans `deploy.env`) et jamais automatiquement.
+- **Connexion** : mot de passe haché en scrypt, comparaisons à temps constant, cookie `HttpOnly` et `SameSite=Strict` (préfixe `__Host-` en HTTPS), session de 7 jours révoquée côté serveur à la déconnexion. Le limiteur compte chaque tentative avant de vérifier le mot de passe : une rafale de requêtes parallèles ne passe pas plus de 5 essais.
+- **Requêtes** : corps limité à 16 Ko. Toute modification doit être du JSON (type exact) et venir de la page du cockpit (`Sec-Fetch-Site`, sinon `Origin`), ce qui bloque aussi un autre service servi sur la même adresse.
+- **En-têtes** : CSP sans script inline, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`.
+
+Le cockpit est fait pour un réseau local. Pour y accéder en HTTPS derrière un reverse proxy, mettre `COOKIE_SECURE=true`.
 
 ## Développement
 
@@ -67,8 +76,8 @@ La CI (`.github/workflows/ci.yml`) tourne sur les runners hébergés par GitHub 
 Le serveur n'est pas joignable par GitHub : c'est lui qui vient chercher les mises à jour. Sur le serveur, le dossier de l'application est un clone de ce dépôt. Une tâche planifiée, hors du dépôt, surveille `main` chaque minute. Quand la branche avance, elle :
 
 1. attend que la CI GitHub du commit soit verte ;
-2. refuse tout changement de `docker-compose.yml` qui n'a pas été approuvé sur le serveur (un push ne peut pas donner plus de droits aux conteneurs, ni toucher au socket Docker) ;
-3. reconstruit le conteneur `cockpit`, puis vérifie qu'il répond ;
+2. refuse tout changement de `docker-compose.yml` qui n'a pas été approuvé sur le serveur (un push ne peut pas donner plus de droits aux conteneurs, ni toucher au socket Docker). Compose est lancé avec ce seul fichier : un `compose.yaml` ou un fichier d'override ajouté au dépôt est ignoré ;
+3. reconstruit le cockpit et son lecteur Docker, puis vérifie qu'il répond ;
 4. revient à l'image précédente s'il ne répond pas.
 
 Le collecteur tourne en root sur l'hôte : il n'est **jamais** installé automatiquement, la tâche signale seulement qu'il a changé. Il n'y a ni token, ni runner, ni port ouvert.
@@ -77,8 +86,8 @@ Ce que le dépôt ne contient pas s'envoie depuis le poste de développement :
 
 ```bash
 cp deploy.env.example deploy.env   # une fois : hôte SSH, dossiers, URL
-./deploy.sh config     # envoie la vraie config (config/*.json), reconstruit, relance
-./deploy.sh collector  # installe le collecteur (version déployée) et sa tâche cron
+./deploy.sh config     # envoie la vraie config (config/*.json), relue à chaud
+./deploy.sh collector  # montre le diff du collecteur, puis l'installe (version déployée) avec sa tâche cron
 ```
 
 `deploy.sh` refuse de partir sans `deploy.env` ni, pour `config`, la vraie config au format JSON valide. Le fichier `.env` du serveur (root 600, voir `.env.example`) contient le hash du mot de passe, le secret de session, l'adresse d'écoute (`BIND_ADDR`), le dossier de données (`COCKPIT_DATA_DIR`) et les conteneurs dont l'arrêt est normal (`EXPECTED_STOPPED`). Il ne quitte jamais le serveur, et `deploy.sh` s'arrête s'il manque une de ces trois dernières variables.
@@ -100,7 +109,7 @@ Le limiteur (5 échecs par IP en 15 minutes) ne vit qu'en mémoire : relancer le
 Pour revenir au mot de passe du `.env` :
 
 ```bash
-npm run hash-password -- 'nouveau-mot-de-passe'
+npm run hash-password   # demande le mot de passe sans l'afficher
 # remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du serveur,
 # supprimer state/password.json dans le dossier de données, puis recréer le conteneur :
 # docker compose up -d --force-recreate cockpit (dans le dossier de l'application)
