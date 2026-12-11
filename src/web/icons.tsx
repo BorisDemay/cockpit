@@ -14,6 +14,14 @@ const ICONS: Record<string, LucideIcon> = {
   globe: Globe, flask: FlaskConical, briefcase: Briefcase, brain: Brain,
 };
 
+// Chaque catégorie de services a sa teinte (.hue-0 à .hue-4 dans styles.css), dans l'ordre de
+// config/services.json ; au-delà de cinq catégories, les teintes reviennent au début.
+export const HUES = 5;
+export function hueClass(services: { group: string }[], group: string): string {
+  const groups = [...new Set(services.map((s) => s.group))];
+  return `hue-${Math.max(0, groups.indexOf(group)) % HUES}`;
+}
+
 // Icône inconnue : la première lettre du nom.
 export function ServiceIcon({ icon, name, size = 20 }: { icon?: string; name: string; size?: number }) {
   const Icon = icon ? ICONS[icon] : undefined;

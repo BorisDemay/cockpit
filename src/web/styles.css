@@ -92,9 +92,20 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .infos ul { margin-top: 4px; }
 
 /* Services */
+/* Une teinte par catégorie : --tint pour l'icône et le titre, --tint-bg pour le fond de l'icône. */
+.hue-0 { --tint: #b8395a; --tint-bg: #f8e3e8; }
+.hue-1 { --tint: #2f6aa8; --tint-bg: #e2ecf6; }
+.hue-2 { --tint: #a0650f; --tint-bg: #f6e8cf; }
+.hue-3 { --tint: #1f7f78; --tint-bg: #dcefec; }
+.hue-4 { --tint: #6b51b8; --tint-bg: #ebe7f8; }
+:root[data-theme="dark"] .hue-0 { --tint: #f08aa3; --tint-bg: #3a2229; }
+:root[data-theme="dark"] .hue-1 { --tint: #82b4ea; --tint-bg: #1e2c3b; }
+:root[data-theme="dark"] .hue-2 { --tint: #e3b15a; --tint-bg: #382c18; }
+:root[data-theme="dark"] .hue-3 { --tint: #5fc7bd; --tint-bg: #183330; }
+:root[data-theme="dark"] .hue-4 { --tint: #b4a0f0; --tint-bg: #2a2540; }
 .services { display: grid; gap: 14px; align-items: start; }
 .service-group { min-width: 0; }
-.service-group h3 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1.5px solid var(--line); font-size: 15px; font-weight: 700; color: var(--soft); }
+.service-group h3 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid color-mix(in srgb, var(--tint) 55%, var(--line)); font-size: 15px; font-weight: 700; color: var(--tint); }
 .service-grid { display: grid; gap: 10px; }
 .service-grid .tile { height: 58px; } /* même hauteur partout : les tuiles s'alignent d'une colonne à l'autre */
 @media (max-width: 1600px) {
@@ -108,6 +119,10 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 }
 .tile:hover { background: var(--card-hi); box-shadow: 0 0 0 1.5px var(--fg); transform: translateY(-1px); }
 .tile-icon { flex: none; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--icon-bg); color: var(--fg); }
+.service-group .tile-icon { background: var(--tint-bg); color: var(--tint); }
+.service-group .tile:hover { box-shadow: 0 0 0 1.5px var(--tint); }
+.service-group .tile-down:hover { box-shadow: inset 0 0 0 2px var(--red); }
+.result-tint { display: grid; place-items: center; color: var(--tint); }
 .icon-letter { font-weight: 700; font-size: 17px; line-height: 1; }
 .icon-button { display: grid; place-items: center; width: 40px; padding: 0 !important; }
 .tile-text { display: flex; flex-direction: column; min-width: 0; }

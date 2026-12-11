@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import type { Alert, ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { levelOf, shortPort, stateText } from "./containers";
 import { ago } from "./format";
-import { ServiceIcon } from "./icons";
+import { hueClass, ServiceIcon } from "./icons";
 import type { Cockpit } from "./useCockpit";
 
 const NAS = "nas.local";
 
 type Result =
-  | { kind: "service"; key: string; s: ServiceWithStatus }
+  | { kind: "service"; key: string; s: ServiceWithStatus; hue: string }
   | { kind: "container"; key: string; c: ContainerInfo; url: string | null }
   | { kind: "todo"; key: string; t: Todo }
   | { kind: "alert"; key: string; a: Alert }
@@ -73,7 +73,7 @@ export function useSearch(c: Cockpit) {
     const containers = c.overview?.containers.data ?? [];
     const kw = (k?: string[]) => k?.join(" ");
     return [
-      ...ranked(c.services, (s) => [[s.name, 3], [kw(s.keywords), 2], [s.description, 2], [s.group, 1], [s.url, 1]], q).map((s): Result => ({ kind: "service", key: `s-${s.name}`, s })),
+      ...ranked(c.services, (s) => [[s.name, 3], [kw(s.keywords), 2], [s.description, 2], [s.group, 1], [s.url, 1]], q).map((s): Result => ({ kind: "service", key: `s-${s.name}`, s, hue: hueClass(c.services, s.group) })),
       ...ranked(containers, (x) => [[x.name, 3], [kw(x.keywords), 2], [x.project, 1], [x.image, 1], [x.ports.join(" "), 1]], q)
         .slice(0, 10)
         .map((x): Result => ({ kind: "container", key: `c-${x.id}`, c: x, url: containerUrl(x, c.services) })),
@@ -188,7 +188,7 @@ function Row({ r }: { r: Result }) {
   switch (r.kind) {
     case "service":
       return (
-        <Line icon={<ServiceIcon icon={r.s.icon} name={r.s.name} size={30} />} title={r.s.name} sub={[r.s.description, r.s.group, r.s.url.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")} keywords={r.s.keywords}>
+        <Line icon={<span className={`result-tint ${r.hue}`}><ServiceIcon icon={r.s.icon} name={r.s.name} size={30} /></span>} title={r.s.name} sub={[r.s.description, r.s.group, r.s.url.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")} keywords={r.s.keywords}>
           <span className={`pill pill-${r.s.status === "unknown" ? "info" : r.s.status}`}>{r.s.status === "crit" ? "hors ligne" : r.s.status === "warn" ? "démarre" : r.s.status === "ok" ? "en ligne" : "lien"}</span>
         </Line>
       );

@@ -4,7 +4,7 @@ import type { ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { countByLevel, levelOf, RANK, stateText } from "./containers";
 import { ago, bytes, nf } from "./format";
 import { LogOut } from "lucide-react";
-import { Logo, ServiceIcon } from "./icons";
+import { HUES, Logo, ServiceIcon } from "./icons";
 import { ThemeToggle } from "./theme";
 import type { Cockpit } from "./useCockpit";
 
@@ -115,8 +115,8 @@ export function Services({ services }: { services: ServiceWithStatus[] }) {
   const groups = [...new Set(services.map((s) => s.group))];
   return (
     <div className="services" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
-      {groups.map((g) => (
-        <section key={g} className="service-group">
+      {groups.map((g, i) => (
+        <section key={g} className={`service-group hue-${i % HUES}`}>
           <h3>{g}</h3>
           <div className="service-grid">
             {services.filter((s) => s.group === g).map(tile)}
