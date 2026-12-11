@@ -49,3 +49,18 @@ test("le limiteur peut être vidé", () => {
   l.clear();
   assert.equal(l.blocked("ip", 10), false);
 });
+
+test("une tentative est comptée avant la vérification : une rafale ne dépasse pas la limite", () => {
+  const l = new LoginLimiter(5, 1000);
+  const accepted = Array.from({ length: 40 }, () => l.attempt("ip", 0)).filter(Boolean).length;
+  assert.equal(accepted, 5);
+  l.reset("ip");
+  assert.equal(l.attempt("ip", 0), true);
+});
+
+test("le limiteur ne garde pas un nombre illimité d'IP", () => {
+  const l = new LoginLimiter(5, 1000, 3);
+  for (let i = 0; i < 10; i++) l.fail(`ip${i}`, 0);
+  assert.equal(l.blocked("ip9", 10), false); // une seule tentative
+  assert.equal((l as unknown as { failures: Map<string, number[]> }).failures.size <= 3, true);
+});

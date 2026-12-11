@@ -8,8 +8,10 @@ const scryptAsync = promisify(scrypt) as (
   options: { N: number; r: number; p: number; maxmem: number },
 ) => Promise<Buffer>;
 
-export const SESSION_COOKIE = "cockpit_session";
-export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
+export const SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
+
+// En HTTPS, le préfixe __Host- oblige le navigateur à n'envoyer le cookie qu'à cet hôte exact, en HTTPS.
+export const sessionCookieName = (secure: boolean) => (secure ? "__Host-cockpit_session" : "cockpit_session");
 
 // Format : scrypt:N:r:p:selBase64:hashBase64 (sans « $ », que docker compose interpréterait)
 export async function hashPassword(password: string): Promise<string> {
@@ -52,17 +54,42 @@ export function isValidSession(token: string | undefined, secret: string, now = 
   return Number.isFinite(expires) && expires > now && expires - SESSION_TTL_MS >= notBefore;
 }
 
-// Limite les tentatives de connexion : 5 échecs par IP sur 15 minutes.
+// Identifiant et expiration d'une session (à n'appeler que sur un jeton déjà validé), pour la révoquer.
+export function sessionId(token: string): { id: string; expires: number } {
+  const [expires, id] = token.split(".");
+  return { id, expires: Number(expires) };
+}
+
+// Limite les tentatives de connexion : 5 par IP sur 15 minutes.
+// Une tentative est comptée dès son arrivée, avant la vérification (lente) du mot de passe :
+// une rafale de requêtes parallèles ne peut donc pas dépasser la limite.
 export class LoginLimiter {
   private failures = new Map<string, number[]>();
-  constructor(private max = 5, private windowMs = 15 * 60 * 1000) {}
+  constructor(private max = 5, private windowMs = 15 * 60 * 1000, private maxIps = 10_000) {}
 
   blocked(ip: string, now = Date.now()): boolean {
     return this.recent(ip, now).length >= this.max;
   }
 
+  // Réserve une tentative ; faux si la limite est atteinte. Un succès la rend avec reset().
+  attempt(ip: string, now = Date.now()): boolean {
+    if (this.blocked(ip, now)) return false;
+    this.fail(ip, now);
+    return true;
+  }
+
   fail(ip: string, now = Date.now()): void {
+    if (!this.failures.has(ip) && this.failures.size >= this.maxIps) this.prune(now);
     this.failures.set(ip, [...this.recent(ip, now), now]);
+  }
+
+  private prune(now: number): void {
+    for (const [ip] of this.failures) if (!this.recent(ip, now).length) this.failures.delete(ip);
+    // Encore plein : on oublie les plus anciennes IP plutôt que de grossir sans fin.
+    for (const [ip] of this.failures) {
+      if (this.failures.size < this.maxIps) break;
+      this.failures.delete(ip);
+    }
   }
 
   reset(ip: string): void {

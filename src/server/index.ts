@@ -3,6 +3,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Context } from "hono";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import type { Overview, Todo } from "../shared/types.js";
 import { computeAlerts, HOST_STALE_MS, updateCrcHistory, type CrcHistory } from "./alerts.js";
@@ -10,11 +11,13 @@ import {
   createSession,
   isValidSession,
   LoginLimiter,
-  SESSION_COOKIE,
   SESSION_TTL_MS,
   hashPassword,
+  sessionCookieName,
+  sessionId,
   verifyPassword,
 } from "./auth.js";
+import { rejectMutation } from "./guard.js";
 import { cached } from "./cache.js";
 import { consumeResetToken, MIN_PASSWORD_LENGTH } from "./reset.js";
 import { config } from "./config.js";
@@ -35,6 +38,16 @@ const passwordStore = JsonStore.in<{ hash: string | null; changedAt: number }>(c
   hash: null,
   changedAt: 0,
 }));
+// Sessions fermées par « Se déconnecter » : identifiant → date d'expiration (oubliées une fois expirées).
+const revokedStore = JsonStore.in<Record<string, number>>(config.stateDir, "revoked-sessions.json", () => ({}));
+const SESSION_COOKIE = sessionCookieName(config.cookieSecure);
+// Vérifications scrypt simultanées au plus (chacune prend ~100 ms de CPU et 32 Mo de mémoire).
+const MAX_VERIFICATIONS = 2;
+let verifying = 0;
+
+void passwordStore.get().then(({ hash }) => {
+  if (hash) console.log("Mot de passe défini par un lien de réinitialisation (state/password.json) : COCKPIT_PASSWORD_HASH du .env est ignoré.");
+});
 
 const app = new Hono();
 
@@ -51,17 +64,41 @@ app.use(
   }),
 );
 
+// Aucune requête de l'API n'a besoin de plus de quelques Ko : un gros corps ne doit pas remplir la mémoire.
+app.use(
+  "/api/*",
+  bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "Requête trop grande." }, 413) }),
+);
+
+// Toute requête qui modifie quelque chose : JSON exact, et venue de la page du cockpit.
+app.use("/api/*", async (c, next) => {
+  const error = rejectMutation(c.req.method, {
+    contentType: c.req.header("content-type"),
+    secFetchSite: c.req.header("sec-fetch-site"),
+    origin: c.req.header("origin"),
+    host: c.req.header("host"),
+  });
+  if (error) return c.json({ error }, error === "JSON attendu." ? 415 : 403);
+  await next();
+});
+
 app.get("/api/health", (c) => c.json({ ok: true }));
 
 app.post("/api/login", async (c) => {
   const ip = getConnInfo(c).remote.address ?? "unknown";
-  if (limiter.blocked(ip)) return c.json({ error: "Trop de tentatives, réessaie dans 15 minutes." }, 429);
+  // La tentative est comptée avant la vérification : une rafale parallèle ne contourne pas la limite.
+  if (!limiter.attempt(ip)) return c.json({ error: "Trop de tentatives, réessaie dans 15 minutes." }, 429);
+  if (verifying >= MAX_VERIFICATIONS) return c.json({ error: "Trop de tentatives en même temps, réessaie." }, 429);
   const body = await c.req.json<{ password?: unknown }>().catch(() => ({}) as { password?: unknown });
   const password = typeof body.password === "string" ? body.password : "";
   const stored = await passwordStore.get();
-  if (!password || !(await verifyPassword(password, stored.hash ?? config.passwordHash))) {
-    limiter.fail(ip);
-    return c.json({ error: "Mot de passe incorrect." }, 401);
+  verifying++;
+  try {
+    if (!password || !(await verifyPassword(password, stored.hash ?? config.passwordHash))) {
+      return c.json({ error: "Mot de passe incorrect." }, 401);
+    }
+  } finally {
+    verifying--;
   }
   limiter.reset(ip);
   openSession(c);
@@ -96,21 +133,32 @@ function openSession(c: Context): void {
   });
 }
 
-app.post("/api/logout", (c) => {
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+async function validSession(c: Context): Promise<string | null> {
+  const token = getCookie(c, SESSION_COOKIE);
+  const { changedAt } = await passwordStore.get();
+  if (!token || !isValidSession(token, config.sessionSecret, Date.now(), changedAt)) return null;
+  const revoked = await revokedStore.get();
+  return Object.hasOwn(revoked, sessionId(token).id) ? null : token;
+}
+
+// La session est révoquée côté serveur : le cookie, même copié avant, ne sert plus.
+app.post("/api/logout", async (c) => {
+  const token = await validSession(c);
+  if (token) {
+    const { id, expires } = sessionId(token);
+    const now = Date.now();
+    await revokedStore.update((r) => ({
+      ...Object.fromEntries(Object.entries(r).filter(([, exp]) => exp > now)),
+      [id]: expires,
+    }));
+  }
+  deleteCookie(c, SESSION_COOKIE, { path: "/", secure: config.cookieSecure });
   return c.json({ ok: true });
 });
 
 // Tout le reste de /api exige une session valide.
 app.use("/api/*", async (c, next) => {
-  const { changedAt } = await passwordStore.get();
-  if (!isValidSession(getCookie(c, SESSION_COOKIE), config.sessionSecret, Date.now(), changedAt)) {
-    return c.json({ error: "Non connecté." }, 401);
-  }
-  // Les requêtes qui modifient quelque chose doivent être du JSON (bloque les formulaires cross-site).
-  if (c.req.method !== "GET" && !c.req.header("content-type")?.includes("application/json")) {
-    return c.json({ error: "JSON attendu." }, 415);
-  }
+  if (!(await validSession(c))) return c.json({ error: "Non connecté." }, 401);
   await next();
 });
 
@@ -136,6 +184,7 @@ app.get("/api/overview", async (c) => {
       energyError: nrg.error,
       crcHistory,
       expectedStopped: config.expectedStopped,
+      backupLabel: config.backupLabel,
     }),
     containers: ctr.data ? { ...ctr, data: withKeywords(ctr.data, tiles, kw) } : ctr,
     host: { ...hst, stale },

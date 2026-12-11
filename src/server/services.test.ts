@@ -10,14 +10,22 @@ const ctr = (name: string, project: string | null): ContainerInfo => ({
 
 test("un conteneur reçoit ses mots-clés, ceux de son projet et ceux du service lié, sans doublon", () => {
   const [c] = withKeywords(
-    [ctr("ix-jellyfin-jellyfin-1", "ix-jellyfin")],
-    [{ group: "Médias", name: "Jellyfin", url: "http://x", container: "ix-jellyfin-jellyfin-1", keywords: ["films", "vidéo"] }],
-    { containers: { "ix-jellyfin-jellyfin-1": ["vidéo", "média"] }, projects: { jellyfin: ["streaming"] } },
+    [ctr("ix-plex-plex-1", "ix-plex")],
+    [{ group: "Médias", name: "Plex", url: "http://x", container: "ix-plex-plex-1", keywords: ["films", "vidéo"] }],
+    { containers: { "ix-plex-plex-1": ["vidéo", "média"] }, projects: { plex: ["streaming"] } },
   );
-  assert.deepEqual(c.keywords, ["vidéo", "média", "streaming", "Jellyfin", "films"]);
+  assert.deepEqual(c.keywords, ["vidéo", "média", "streaming", "Plex", "films"]);
 });
 
 test("un conteneur sans mot-clé reste tel quel", () => {
-  const c = ctr("loki", "security-stack");
+  const c = ctr("uptime-kuma", "monitoring");
   assert.equal(withKeywords([c], [], {})[0], c);
+});
+
+test("un nom de projet ou de conteneur qui vise le prototype ne casse rien", () => {
+  const names = ["constructor", "toString", "__proto__", "hasOwnProperty"];
+  const out = withKeywords(names.map((n) => ctr(n, n)), [], { containers: {}, projects: {} });
+  assert.deepEqual(out.map((c) => c.keywords), names.map(() => undefined));
+  const kw = JSON.parse('{"projects": {"__proto__": ["piège"]}, "containers": {"constructor": ["ok"]}}');
+  assert.deepEqual(withKeywords([ctr("constructor", "__proto__")], [], kw)[0].keywords, ["ok", "piège"]);
 });

@@ -23,6 +23,13 @@ export async function loadKeywords(file: string): Promise<KeywordMap> {
   }
 }
 
+// Mots-clés d'une clé, sans jamais remonter au prototype (un conteneur nommé « constructor » existe peut-être).
+function wordsOf(map: Record<string, string[]> | undefined, key: string): string[] {
+  if (!map || !Object.hasOwn(map, key)) return [];
+  const v = map[key];
+  return Array.isArray(v) ? v.filter((w): w is string => typeof w === "string") : [];
+}
+
 // Un conteneur reçoit ses mots-clés propres, ceux de son projet, et le nom et les mots-clés du service qui pointe sur lui.
 export function withKeywords(containers: ContainerInfo[], tiles: ServiceTile[], kw: KeywordMap): ContainerInfo[] {
   const tileOf = new Map(tiles.filter((t) => t.container).map((t) => [t.container!, t]));
@@ -30,8 +37,8 @@ export function withKeywords(containers: ContainerInfo[], tiles: ServiceTile[], 
     const project = c.project?.replace(/^ix-/, "");
     const tile = tileOf.get(c.name);
     const words = [
-      ...(kw.containers?.[c.name] ?? []),
-      ...(project ? (kw.projects?.[project] ?? []) : []),
+      ...wordsOf(kw.containers, c.name),
+      ...(project ? wordsOf(kw.projects, project) : []),
       ...(tile ? [tile.name, ...(tile.keywords ?? [])] : []),
     ];
     return words.length ? { ...c, keywords: [...new Set(words)] } : c;
