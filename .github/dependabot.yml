@@ -12,10 +12,18 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Node reste sur la version LTS choisie (22) : seuls les correctifs et le digest suivent.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Node reste sur la version LTS choisie (22) : seuls les correctifs et le digest suivent.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
