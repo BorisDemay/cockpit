@@ -57,15 +57,24 @@ for f in services keywords todo-seed; do cp config/$f.example.json config/$f.jso
 
 La CI (`.github/workflows/ci.yml`) tourne sur les runners hébergés par GitHub : typecheck, tests et build à chaque push et pull request. Elle ne déploie rien et n'a aucun accès au NAS.
 
-Le déploiement se fait depuis le poste de développement :
+Le serveur n'est pas joignable par GitHub : c'est lui qui vient chercher les mises à jour. Sur le serveur, le dossier de l'application est un clone de ce dépôt. Une tâche planifiée, hors du dépôt, surveille `main` chaque minute. Quand la branche avance, elle :
+
+1. attend que la CI GitHub du commit soit verte ;
+2. refuse tout changement de `docker-compose.yml` qui n'a pas été approuvé sur le serveur (un push ne peut pas donner plus de droits aux conteneurs, ni toucher au socket Docker) ;
+3. reconstruit le conteneur `cockpit`, puis vérifie qu'il répond ;
+4. revient à l'image précédente s'il ne répond pas.
+
+Le collecteur tourne en root sur l'hôte : il n'est **jamais** installé automatiquement, la tâche signale seulement qu'il a changé. Il n'y a ni token, ni runner, ni port ouvert.
+
+Ce que le dépôt ne contient pas s'envoie depuis le poste de développement :
 
 ```bash
 cp deploy.env.example deploy.env   # une fois : hôte SSH, dossiers, URL
-./deploy.sh            # envoie le code et la config locale sur le serveur, reconstruit, relance
-./deploy.sh collector  # installe aussi le collecteur et sa tâche cron
+./deploy.sh config     # envoie la vraie config (config/*.json), reconstruit, relance
+./deploy.sh collector  # installe le collecteur (version déployée) et sa tâche cron
 ```
 
-`deploy.sh` refuse de déployer sans `deploy.env` ni la vraie config (`config/*.json`). Le fichier `.env` du serveur (root 600, voir `.env.example`) contient le hash du mot de passe, le secret de session, l'adresse d'écoute (`BIND_ADDR`), le dossier de données (`COCKPIT_DATA_DIR`) et les conteneurs dont l'arrêt est normal (`EXPECTED_STOPPED`). Il ne quitte jamais le serveur, et `deploy.sh` refuse de déployer s'il manque une de ces trois dernières variables.
+`deploy.sh` refuse de partir sans `deploy.env` ni, pour `config`, la vraie config au format JSON valide. Le fichier `.env` du serveur (root 600, voir `.env.example`) contient le hash du mot de passe, le secret de session, l'adresse d'écoute (`BIND_ADDR`), le dossier de données (`COCKPIT_DATA_DIR`) et les conteneurs dont l'arrêt est normal (`EXPECTED_STOPPED`). Il ne quitte jamais le serveur, et `deploy.sh` s'arrête s'il manque une de ces trois dernières variables.
 
 ### Mot de passe oublié
 
@@ -86,5 +95,6 @@ Pour revenir au mot de passe du `.env` :
 ```bash
 npm run hash-password -- 'nouveau-mot-de-passe'
 # remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du serveur,
-# supprimer state/password.json dans le dossier de données, puis relancer ./deploy.sh
+# supprimer state/password.json dans le dossier de données, puis recréer le conteneur :
+# docker compose up -d --force-recreate cockpit (dans le dossier de l'application)
 ```
