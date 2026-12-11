@@ -26,7 +26,9 @@ safe_path COLLECTOR "$COLLECTOR"
 [[ "$BACKUP_TAG" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || { echo "BACKUP_TAG invalide : « $BACKUP_TAG »" >&2; exit 1; }
 
 # remote CMD ARG… : lance CMD sur le serveur, chaque argument protégé (printf %q).
-remote() { ssh "$NAS" "$(printf '%q ' "$@")"; }
+# ssh -n : ne lit pas l'entrée standard (réservée à la confirmation). remote_stdin la transmet.
+remote() { ssh -n "$NAS" "$(printf '%q ' "$@")"; }
+remote_stdin() { ssh "$NAS" "$(printf '%q ' "$@")"; }
 
 remote test -d "$APP_DIR/.git" || { echo "$APP_DIR n'est pas un clone du dépôt sur le serveur." >&2; exit 1; }
 
@@ -51,7 +53,7 @@ if [[ "$1" == "config" ]]; then
   OWNER=$(remote stat -c %U "$APP_DIR")
   GROUP=$(remote stat -c %G "$APP_DIR")
   for f in services keywords todo-seed; do
-    remote sudo -n install -m 644 -o "$OWNER" -g "$GROUP" /dev/stdin "$APP_DIR/config/$f.json" <"config/$f.json"
+    remote_stdin sudo -n install -m 644 -o "$OWNER" -g "$GROUP" /dev/stdin "$APP_DIR/config/$f.json" <"config/$f.json"
   done
   # config/ est monté en lecture seule dans le conteneur : services et mots-clés sont relus à chaque
   # requête, rien à reconstruire. La todo de départ ne sert qu'au tout premier démarrage.
@@ -62,20 +64,20 @@ if [[ "$1" == "collector" ]]; then
   # Installé depuis le clone du serveur, donc depuis le commit actuellement déployé. Il tourne en
   # root : on montre ce qui change par rapport à la copie installée et on demande confirmation.
   SRC="$APP_DIR/collector/cockpit-collector.py"
-  if remote sudo -n test -f "$COLLECTOR"; then
-    if remote sudo -n cmp -s "$COLLECTOR" "$SRC"; then
-      echo "Le collecteur installé est déjà à jour."
-    else
-      remote sudo -n diff -u "$COLLECTOR" "$SRC" || true
-    fi
+  if remote sudo -n test -f "$COLLECTOR" && remote sudo -n cmp -s "$COLLECTOR" "$SRC"; then
+    echo "Le collecteur installé est déjà à jour."
   else
-    echo "Première installation : le collecteur ($SRC, commit $(remote git -C "$APP_DIR" rev-parse --short HEAD)) va tourner en root."
+    if remote sudo -n test -f "$COLLECTOR"; then
+      remote sudo -n diff -u "$COLLECTOR" "$SRC" || true
+    else
+      echo "Première installation : le collecteur ($SRC, commit $(remote git -C "$APP_DIR" rev-parse --short HEAD)) va tourner en root."
+    fi
+    answer=""
+    read -r -p "Installer cette version en root sur le serveur ? [o/N] " answer || true
+    [[ "$answer" == "o" || "$answer" == "O" ]] || { echo "Rien n'a été installé."; exit 1; }
+    remote sudo -n install -d -o root -g root -m 700 "$(dirname "$COLLECTOR")"
+    remote sudo -n install -o root -g root -m 700 "$SRC" "$COLLECTOR"
   fi
-  read -r -p "Installer cette version en root sur le serveur ? [o/N] " answer
-  [[ "$answer" == "o" || "$answer" == "O" ]] || { echo "Rien n'a été installé."; exit 1; }
-
-  remote sudo -n install -d -o root -g root -m 700 "$(dirname "$COLLECTOR")"
-  remote sudo -n install -o root -g root -m 700 "$SRC" "$COLLECTOR"
 
   # Tâche cron TrueNAS : créée si elle n'existe pas, mise à jour si la commande a changé.
   CMD=$(printf '%q ' python3 "$COLLECTOR" "$DATA_DIR/host/host.json" "$BACKUP_TAG")
