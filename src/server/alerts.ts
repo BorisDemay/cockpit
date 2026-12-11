@@ -10,6 +10,7 @@ export type CrcHistory = Record<string, { value: number; lastIncreaseAt: string 
 export function updateCrcHistory(history: CrcHistory, host: HostStatus | null, now = new Date()): CrcHistory {
   if (!host) return history;
   const next: CrcHistory = { ...history };
+  let changed = false;
   for (const disk of host.disks) {
     if (disk.crcErrors === null) continue;
     const key = disk.serial ?? disk.device;
@@ -17,8 +18,11 @@ export function updateCrcHistory(history: CrcHistory, host: HostStatus | null, n
     if (!prev) next[key] = { value: disk.crcErrors, lastIncreaseAt: null };
     else if (disk.crcErrors > prev.value) next[key] = { value: disk.crcErrors, lastIncreaseAt: now.toISOString() };
     else if (disk.crcErrors !== prev.value) next[key] = { ...prev, value: disk.crcErrors };
+    else continue;
+    changed = true;
   }
-  return next;
+  // Même objet si rien n'a bougé : le store n'écrit alors rien sur disque.
+  return changed ? next : history;
 }
 
 export interface AlertInput {

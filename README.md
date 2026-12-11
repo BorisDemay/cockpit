@@ -111,6 +111,8 @@ Pour revenir au mot de passe du `.env` :
 ```bash
 npm run hash-password   # demande le mot de passe sans l'afficher
 # remplacer la ligne COCKPIT_PASSWORD_HASH dans le .env du serveur,
+# remplacer aussi COCKPIT_SESSION_SECRET (openssl rand -hex 32) : sans password.json, les anciens
+# cookies redeviendraient valides jusqu'à leur expiration,
 # supprimer state/password.json dans le dossier de données, puis recréer le conteneur :
 # docker compose up -d --force-recreate cockpit (dans le dossier de l'application)
 ```

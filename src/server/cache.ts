@@ -20,8 +20,14 @@ export function cached<T>(ttlMs: number, load: () => Promise<T>): () => Promise<
   };
 }
 
+const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+
 export async function getJson<T>(url: string, timeoutMs = 8000): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
-  return (await res.json()) as T;
+  // Une source du réseau local en panne (ou hostile) ne doit pas remplir la mémoire du cockpit.
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_SOURCE_BYTES) throw new Error(`${url} → réponse trop grande`);
+  const text = await res.text();
+  if (text.length > MAX_SOURCE_BYTES) throw new Error(`${url} → réponse trop grande`);
+  return JSON.parse(text) as T;
 }

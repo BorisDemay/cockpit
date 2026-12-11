@@ -39,9 +39,12 @@ export class JsonStore<T> {
 
   async update(fn: (current: T) => T): Promise<T> {
     const run = this.queue.then(async () => {
-      const next = fn(await this.get());
-      this.value = next;
+      const current = await this.get();
+      const next = fn(current);
+      if (next === current) return;
+      // Écrit d'abord : si le disque refuse, la mémoire garde l'état réellement enregistré.
       await this.persist(next);
+      this.value = next;
     });
     this.queue = run.catch(() => {});
     await run;

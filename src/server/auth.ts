@@ -15,7 +15,8 @@ export const sessionCookieName = (secure: boolean) => (secure ? "__Host-cockpit_
 
 // Format : scrypt:N:r:p:selBase64:hashBase64 (sans « $ », que docker compose interpréterait)
 export async function hashPassword(password: string): Promise<string> {
-  const N = 2 ** 15, r = 8, p = 1;
+  // Profil OWASP pour 32 Mo de mémoire par vérification : N=2^15, r=8, p=3.
+  const N = 2 ** 15, r = 8, p = 3;
   const salt = randomBytes(16);
   const hash = await scryptAsync(password, salt, 32, { N, r, p, maxmem: 64 * 1024 * 1024 });
   return ["scrypt", N, r, p, salt.toString("base64"), hash.toString("base64")].join(":");
@@ -25,10 +26,13 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const parts = stored.split(":");
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
   const [, n, r, p, saltB64, hashB64] = parts;
+  const N = Number(n), R = Number(r), P = Number(p);
+  const salt = Buffer.from(saltB64, "base64");
   const expected = Buffer.from(hashB64, "base64");
-  const actual = await scryptAsync(password, Buffer.from(saltB64, "base64"), expected.length, {
-    N: Number(n), r: Number(r), p: Number(p), maxmem: 64 * 1024 * 1024,
-  });
+  // Un hash aux paramètres absurdes (coût énorme, sel ou empreinte trop courts) est refusé.
+  const sane = Number.isInteger(Math.log2(N)) && N >= 2 ** 14 && N <= 2 ** 17 && R >= 8 && R <= 16 && P >= 1 && P <= 4;
+  if (!sane || salt.length < 16 || expected.length !== 32) return false;
+  const actual = await scryptAsync(password, salt, expected.length, { N, r: R, p: P, maxmem: 256 * 1024 * 1024 });
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 

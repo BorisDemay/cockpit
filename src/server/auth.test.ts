@@ -64,3 +64,18 @@ test("le limiteur ne garde pas un nombre illimité d'IP", () => {
   assert.equal(l.blocked("ip9", 10), false); // une seule tentative
   assert.equal((l as unknown as { failures: Map<string, number[]> }).failures.size <= 3, true);
 });
+
+test("un hash aux paramètres absurdes est refusé sans calcul", async () => {
+  const salt = Buffer.alloc(16).toString("base64");
+  const hash = Buffer.alloc(32).toString("base64");
+  assert.equal(await verifyPassword("x", `scrypt:${2 ** 30}:8:1:${salt}:${hash}`), false);
+  assert.equal(await verifyPassword("x", `scrypt:32768:8:1:${Buffer.alloc(4).toString("base64")}:${hash}`), false);
+  assert.equal(await verifyPassword("x", `scrypt:32768:8:1:${salt}:${Buffer.alloc(8).toString("base64")}`), false);
+});
+
+test("un ancien hash en p=1 reste valide", async () => {
+  const { scryptSync, randomBytes } = await import("node:crypto");
+  const salt = randomBytes(16);
+  const h = scryptSync("ancien mot de passe", salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  assert.equal(await verifyPassword("ancien mot de passe", `scrypt:32768:8:1:${salt.toString("base64")}:${h.toString("base64")}`), true);
+});

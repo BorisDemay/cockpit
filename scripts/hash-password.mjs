@@ -29,7 +29,7 @@ if (password.length < 12) {
   console.error("Il faut au moins 12 caractères.");
   process.exit(1);
 }
-const N = 2 ** 15, r = 8, p = 1;
+const N = 2 ** 15, r = 8, p = 3; // même profil que src/server/auth.ts
 const salt = randomBytes(16);
 scrypt(password, salt, 32, { N, r, p, maxmem: 64 * 1024 * 1024 }, (err, hash) => {
   if (err) throw err;

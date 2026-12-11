@@ -43,6 +43,7 @@ const revokedStore = JsonStore.in<Record<string, number>>(config.stateDir, "revo
 const SESSION_COOKIE = sessionCookieName(config.cookieSecure);
 // Vérifications scrypt simultanées au plus (chacune prend ~100 ms de CPU et 32 Mo de mémoire).
 const MAX_VERIFICATIONS = 2;
+const MAX_TODOS = 500;
 let verifying = 0;
 
 void passwordStore.get().then(({ hash }) => {
@@ -80,6 +81,12 @@ app.use("/api/*", async (c, next) => {
   });
   if (error) return c.json({ error }, error === "JSON attendu." ? 415 : 403);
   await next();
+});
+
+// Les réponses de l'API sont privées : jamais gardées en cache par le navigateur ou un proxy.
+app.use("/api/*", async (c, next) => {
+  await next();
+  c.header("Cache-Control", "no-store");
 });
 
 app.get("/api/health", (c) => c.json({ ok: true }));
@@ -207,7 +214,12 @@ app.post("/api/todos", async (c) => {
   if (!text) return c.json({ error: "Texte invalide." }, 400);
   const tag = cleanText(body.tag, 30) ?? undefined;
   const todo: Todo = { id: crypto.randomUUID(), text, tag, done: false, createdAt: new Date().toISOString() };
-  await todos.update((list) => [...list, todo]);
+  let full = false;
+  await todos.update((list) => {
+    full = list.length >= MAX_TODOS;
+    return full ? list : [...list, todo];
+  });
+  if (full) return c.json({ error: `Pas plus de ${MAX_TODOS} tâches : supprime les anciennes.` }, 409);
   return c.json(todo, 201);
 });
 

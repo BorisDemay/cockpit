@@ -42,6 +42,9 @@ safe_path COCKPIT_DATA_DIR "$DATA_DIR"
 
 remote sudo -n mkdir -p "$DATA_DIR/host" "$DATA_DIR/state"
 remote sudo -n chown 3000:3000 "$DATA_DIR/state"
+# host/ (état du NAS, numéros de série…) : lisible par root et par le seul groupe du conteneur.
+remote sudo -n chown root:3000 "$DATA_DIR/host"
+remote sudo -n chmod 750 "$DATA_DIR/host"
 remote sudo -n chmod 700 "$DATA_DIR/state"
 
 if [[ "$1" == "config" ]]; then

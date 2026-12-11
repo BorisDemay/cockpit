@@ -21,6 +21,9 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 
+# Lancé en root par cron : les programmes appelés ne viennent que des dossiers système.
+os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+
 
 def run(*args, timeout=30):
     try:

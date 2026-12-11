@@ -87,3 +87,8 @@ test("les noms d'image sont raccourcis", async () => {
   assert.equal(shortImage("nginx:alpine"), "nginx:alpine");
   assert.equal(shortImage("sha256:0123456789abcdef0123"), "0123456789ab");
 });
+
+test("l'historique CRC reste le même objet quand rien ne change (aucune écriture)", () => {
+  const h1 = updateCrcHistory({}, host(), now);
+  assert.equal(updateCrcHistory(h1, host(), now), h1);
+});
