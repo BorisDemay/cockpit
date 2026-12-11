@@ -7,9 +7,9 @@ import type {
 } from "../shared/types.js";
 import { getJson } from "./cache.js";
 
-// ---------- Docker (via docker-socket-proxy, lecture seule) ----------
+// ---------- Docker (via docker-reader, qui ne renvoie que ces champs) ----------
 
-interface DockerListItem {
+interface DockerContainer {
   Id: string;
   Names: string[];
   Image: string;
@@ -17,11 +17,10 @@ interface DockerListItem {
   Status: string;
   Labels: Record<string, string>;
   Ports: { IP?: string; PrivatePort: number; PublicPort?: number; Type: string }[];
-}
-
-interface DockerInspect {
-  RestartCount: number;
-  State: { StartedAt: string; FinishedAt: string; ExitCode: number; Health?: { Status: string } };
+  Details: {
+    RestartCount: number;
+    State: { StartedAt: string; FinishedAt: string; ExitCode: number | null; Health?: { Status: string } };
+  } | null;
 }
 
 // « ghcr.io/home-operations/sonarr:5.0@sha256:… » → « home-operations/sonarr:5.0 »
@@ -31,13 +30,10 @@ export function shortImage(image: string): string {
 }
 
 export async function loadContainers(dockerApi: string): Promise<ContainerInfo[]> {
-  const list = await getJson<DockerListItem[]>(`${dockerApi}/containers/json?all=1`);
-  const details = await Promise.all(
-    list.map((c) => getJson<DockerInspect>(`${dockerApi}/containers/${c.Id}/json`).catch(() => null)),
-  );
+  const list = await getJson<DockerContainer[]>(`${dockerApi}/containers`);
   return list
-    .map((c, i): ContainerInfo => {
-      const d = details[i];
+    .map((c): ContainerInfo => {
+      const d = c.Details;
       // Un conteneur arrêté garde son dernier statut de santé : on l'ignore.
       const health = c.State === "running" ? d?.State.Health?.Status : undefined;
       const ports = [
@@ -71,7 +67,7 @@ export async function loadHost(file: string): Promise<HostStatus> {
   return JSON.parse(await readFile(file, "utf8")) as HostStatus;
 }
 
-// ---------- EDF (edf-dashboard) ----------
+// ---------- Énergie (API EDF du réseau local) ----------
 
 interface EdfDashboard {
   updated_at?: string;
@@ -111,7 +107,7 @@ export async function loadEnergy(edfUrl: string): Promise<EnergySummary> {
   };
 }
 
-// ---------- Climat (climat-dashboard) ----------
+// ---------- Climat (API des climatiseurs du réseau local) ----------
 
 interface ClimatStatus {
   updated_at?: string;

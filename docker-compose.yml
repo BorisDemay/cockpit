@@ -10,7 +10,7 @@ services:
       - "${BIND_ADDR:-127.0.0.1}:8080:8080"
     env_file: .env
     environment:
-      DOCKER_API: http://docker-proxy:2375
+      DOCKER_API: http://docker-reader:2375
       HOST_STATUS_FILE: /host/host.json
       STATE_DIR: /state
     user: "3000:3000"
@@ -20,28 +20,42 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
     volumes:
+      # La vraie config (config/*.json, non versionnée) est lue à l'exécution, jamais copiée dans l'image.
+      - ./config:/app/config:ro
       - ${COCKPIT_DATA_DIR:?COCKPIT_DATA_DIR manquant dans .env}/host:/host:ro
       - ${COCKPIT_DATA_DIR:?COCKPIT_DATA_DIR manquant dans .env}/state:/state
     networks: [default, docker]
-    depends_on: [docker-proxy]
+    depends_on:
+      docker-reader:
+        condition: service_healthy
 
-  # Accès à l'API Docker limité à la lecture des conteneurs (pas de POST, pas d'exec).
-  docker-proxy:
-    image: tecnativa/docker-socket-proxy:v0.5.0
-    container_name: cockpit-docker-proxy
+  # Seul conteneur qui accède au socket Docker. Il ne répond qu'à GET /containers et ne renvoie
+  # que les champs affichés (ni variables d'environnement, ni montages, ni journaux, ni fichiers).
+  docker-reader:
+    image: node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+    container_name: cockpit-docker-reader
     restart: unless-stopped
-    environment:
-      CONTAINERS: 1
-      POST: 0
+    command: ["node", "/app/reader.mjs"]
+    # Utilisateur sans droits, membre du seul groupe propriétaire du socket (DOCKER_GID dans .env).
+    user: "3001:3001"
+    group_add: ["${DOCKER_GID:-999}"]
     read_only: true
-    tmpfs:
-      - /run
-      - /tmp
+    cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
     volumes:
+      - ./docker-reader/reader.mjs:/app/reader.mjs:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2375/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
     networks: [docker]
 
 networks:

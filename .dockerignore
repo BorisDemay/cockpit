@@ -7,3 +7,6 @@ deploy.env
 CLAUDE.md
 CLAUDE.local.md
 .claude
+# Vraie config : jamais dans le contexte de build ni dans l'image
+config/*.json
+!config/*.example.json
