@@ -36,7 +36,7 @@ DATA_DIR=$(ssh "$NAS" "sudo -n sed -n 's/^COCKPIT_DATA_DIR=//p' $APP_DIR/.env" |
 ssh "$NAS" "sudo -n mkdir -p $APP_DIR $DATA_DIR/host $DATA_DIR/state && sudo -n chown 3000:3000 $DATA_DIR/state && sudo -n chmod 700 $DATA_DIR/state"
 
 rsync -az --delete --rsync-path="sudo -n rsync" \
-  --exclude node_modules --exclude dist --exclude data --exclude .env --exclude .git --exclude deploy.env \
+  --exclude node_modules --exclude dist --exclude data --exclude .env --exclude .git --exclude deploy.env --exclude "CLAUDE*.md" --exclude .claude \
   ./ "$NAS:$APP_DIR/"
 
 if [[ "${1:-}" == "collector" ]]; then
