@@ -3,3 +3,7 @@ dist
 data
 .env
 .git
+deploy.env
+CLAUDE.md
+CLAUDE.local.md
+.claude

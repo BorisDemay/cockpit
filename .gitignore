@@ -10,3 +10,8 @@ data/
 config/*.json
 !config/*.example.json
 deploy.env
+
+# Notes locales pour Claude Code (infra privée, jamais publiées)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
