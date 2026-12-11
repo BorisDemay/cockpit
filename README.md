@@ -1,5 +1,12 @@
 # cockpit
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/cockpit-dark.png">
+  <img alt="cockpit : barre des chiffres clés, alertes, tuiles des services par catégorie et liste des conteneurs" src="docs/cockpit-light.png">
+</picture>
+
+<sub>Capture faite avec la configuration d'exemple et de fausses données.</sub>
+
 Tableau de bord d'un homelab sous TrueNAS SCALE, écrit pour remplacer Homarr. Il tient sur une seule page :
 
 - **en haut** : une barre avec les chiffres clés (conteneurs actifs, puissance électrique, température intérieure, remplissage du pool), une phrase qui résume l'état, puis **les alertes** (conteneurs en panne, pool ZFS dégradé, erreurs SMART ou CRC en hausse, absence de snapshots, backup Vaultwarden en retard, mises à jour) ;
