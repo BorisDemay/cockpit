@@ -75,10 +75,11 @@ La CI (`.github/workflows/ci.yml`) tourne sur les runners hébergés par GitHub 
 
 Le serveur n'est pas joignable par GitHub : c'est lui qui vient chercher les mises à jour. Sur le serveur, le dossier de l'application est un clone de ce dépôt. Une tâche planifiée, hors du dépôt, surveille `main` chaque minute. Quand la branche avance, elle :
 
-1. attend que la CI GitHub du commit soit verte ;
-2. refuse tout changement de `docker-compose.yml` qui n'a pas été approuvé sur le serveur (un push ne peut pas donner plus de droits aux conteneurs, ni toucher au socket Docker). Compose est lancé avec ce seul fichier : un `compose.yaml` ou un fichier d'override ajouté au dépôt est ignoré ;
-3. reconstruit le cockpit et son lecteur Docker, puis vérifie qu'il répond ;
-4. revient à l'image précédente s'il ne répond pas.
+1. vérifie que le commit est signé par une clé de confiance. La liste des clés est rangée sur le serveur, pas sur GitHub : un compte GitHub compromis ne suffit pas à faire tourner du code sur le serveur ;
+2. attend que la CI GitHub du commit soit verte ;
+3. refuse tout changement de `docker-compose.yml` qui n'a pas été approuvé sur le serveur (un push ne peut pas donner plus de droits aux conteneurs, ni toucher au socket Docker). Compose est lancé avec ce seul fichier : un `compose.yaml` ou un fichier d'override ajouté au dépôt est ignoré ;
+4. reconstruit le cockpit et son lecteur Docker, puis vérifie qu'il répond ;
+5. revient à l'image précédente s'il ne répond pas.
 
 Le collecteur tourne en root sur l'hôte : il n'est **jamais** installé automatiquement, la tâche signale seulement qu'il a changé. Il n'y a ni token, ni runner, ni port ouvert.
 
