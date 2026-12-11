@@ -6,11 +6,15 @@ fichier JSON, que le conteneur cockpit monte en lecture seule. Le script ne
 modifie rien sur le système : il ne fait que lire (zpool, zfs, smartctl,
 midclt, journalctl).
 
-Usage : cockpit-collector.py /chemin/vers/host.json
+Usage : cockpit-collector.py /chemin/vers/host.json [tag-du-journal]
+
+Le tag désigne la sauvegarde suivie : le script de sauvegarde écrit « OK … » ou
+« FAILED … » dans le journal système avec `logger -t <tag>` (en root). Par défaut : backup.
 """
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -124,8 +128,10 @@ def snapshots():
     }
 
 
-def vault_backup():
-    out = run("journalctl", "-t", "vault-backup", "-o", "json", "--no-pager", "-n", "50", "--since", "-14d")
+def backup(tag):
+    # _UID=0 : seuls les messages écrits par root comptent. Sans ce filtre, n'importe quel compte
+    # (ou un conteneur qui journalise via journald) pourrait écrire « OK » sous ce tag.
+    out = run("journalctl", "-t", tag, "_UID=0", "-o", "json", "--no-pager", "-n", "50", "--since", "-14d")
     last = None
     for line in out.splitlines():
         try:
@@ -160,9 +166,12 @@ def apps():
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     target = sys.argv[1]
+    tag = sys.argv[2] if len(sys.argv) == 3 else "backup"
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", tag):
+        sys.exit("tag du journal invalide")
     with open("/proc/uptime") as f:
         uptime = float(f.read().split()[0])
     status = {
@@ -174,7 +183,7 @@ def main():
         "pools": pools(),
         "disks": disks(),
         "snapshots": snapshots(),
-        "vaultBackup": vault_backup(),
+        "backup": backup(tag),
         "truenas": truenas(),
         "apps": apps(),
     }

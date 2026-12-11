@@ -8,15 +8,15 @@ const now = new Date("2026-12-09T22:00:00Z");
 function host(over: Partial<HostStatus> = {}): HostStatus {
   return {
     collectedAt: "2026-12-09T21:58:00Z",
-    hostname: "truenas",
+    hostname: "nas",
     uptimeSeconds: 1000,
     load: [0.3, 0.3, 0.3],
     memory: { totalBytes: 1, availableBytes: 1 },
-    pools: [{ name: "nas1", health: "ONLINE", capacityPct: 63, sizeBytes: 1, allocBytes: 1, errors: { read: 0, write: 0, cksum: 0 } }],
+    pools: [{ name: "tank", health: "ONLINE", capacityPct: 63, sizeBytes: 1, allocBytes: 1, errors: { read: 0, write: 0, cksum: 0 } }],
     disks: [{ device: "sdb", model: "SSD", serial: "S1", passed: true, temperatureC: 30, powerOnHours: 1, crcErrors: 158, reallocated: 0, pending: 0 }],
     snapshots: { tasksEnabled: 1, total: 10, newestAt: "2026-12-09T00:00:00Z" },
-    vaultBackup: { at: "2026-12-09T02:30:00Z", ok: true, message: "OK" },
-    truenas: { version: "25.10.7", updateAvailable: null },
+    backup: { at: "2026-12-09T02:30:00Z", ok: true, message: "OK" },
+    truenas: { version: "25.04.0", updateAvailable: null },
     apps: [],
     ...over,
   };
@@ -32,10 +32,10 @@ test("un NAS sain ne produit aucune alerte", () => {
 test("absence de tâche de snapshot et backup en retard", () => {
   const h = host({
     snapshots: { tasksEnabled: 0, total: 0, newestAt: null },
-    vaultBackup: { at: "2026-12-07T02:30:00Z", ok: true, message: "OK" },
+    backup: { at: "2026-12-07T02:30:00Z", ok: true, message: "OK" },
   });
   const ids = computeAlerts({ ...base, host: ok(h) }, now).map((a) => a.id);
-  assert.deepEqual(ids, ["vault-backup-old", "no-snapshot-task"]);
+  assert.deepEqual(ids, ["backup-old", "no-snapshot-task"]);
 });
 
 test("une hausse du compteur CRC déclenche une alerte pendant 7 jours", () => {
@@ -47,7 +47,7 @@ test("une hausse du compteur CRC déclenche une alerte pendant 7 jours", () => {
   const alerts = computeAlerts({ ...base, host: ok(later), crcHistory: hist }, now);
   assert.ok(alerts.some((a) => a.id === "crc-sdb"));
   const in8days = new Date(now.getTime() + 8 * 24 * 3600 * 1000);
-  const fresh = host({ collectedAt: in8days.toISOString(), disks: later.disks, snapshots: { ...host().snapshots, newestAt: in8days.toISOString() }, vaultBackup: { at: in8days.toISOString(), ok: true, message: "OK" } });
+  const fresh = host({ collectedAt: in8days.toISOString(), disks: later.disks, snapshots: { ...host().snapshots, newestAt: in8days.toISOString() }, backup: { at: in8days.toISOString(), ok: true, message: "OK" } });
   assert.ok(!computeAlerts({ ...base, host: ok(fresh), crcHistory: hist }, in8days).some((a) => a.id === "crc-sdb"));
 });
 

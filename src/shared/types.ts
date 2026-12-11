@@ -60,7 +60,8 @@ export interface HostStatus {
     total: number;
     newestAt: string | null; // snapshot le plus récent hors ix-apps
   };
-  vaultBackup: { at: string; ok: boolean; message: string } | null;
+  // Dernier message OK/FAILED d'une sauvegarde, lu dans le journal système (tag choisi au déploiement du collecteur)
+  backup: { at: string; ok: boolean; message: string } | null;
   truenas: { version: string | null; updateAvailable: string | null };
   apps: { name: string; state: string; upgradeAvailable: boolean }[];
 }

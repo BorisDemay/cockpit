@@ -29,6 +29,8 @@ export interface AlertInput {
   crcHistory: CrcHistory;
   // Conteneurs volontairement arrêtés : pas d'alerte s'ils sont « exited ».
   expectedStopped?: string[];
+  // Nom de la sauvegarde suivie dans les alertes (BACKUP_LABEL), « Backup » par défaut
+  backupLabel?: string;
 }
 
 export function computeAlerts(input: AlertInput, now = new Date()): Alert[] {
@@ -118,12 +120,13 @@ export function computeAlerts(input: AlertInput, now = new Date()): Alert[] {
     } else if (!host.snapshots.newestAt || t - new Date(host.snapshots.newestAt).getTime() > 48 * HOUR) {
       alerts.push({ id: "snapshot-old", level: "warn", source: "backups", title: "Pas de snapshot depuis plus de 48 h" });
     }
-    if (!host.vaultBackup) {
-      alerts.push({ id: "vault-backup-none", level: "crit", source: "backups", title: "Aucune trace du backup Vaultwarden" });
-    } else if (!host.vaultBackup.ok) {
-      alerts.push({ id: "vault-backup-failed", level: "crit", source: "backups", title: "Backup Vaultwarden en échec", detail: host.vaultBackup.message });
-    } else if (t - new Date(host.vaultBackup.at).getTime() > 30 * HOUR) {
-      alerts.push({ id: "vault-backup-old", level: "crit", source: "backups", title: "Backup Vaultwarden en retard", detail: `Dernier succès : ${host.vaultBackup.at}` });
+    const backup = input.backupLabel || "Backup";
+    if (!host.backup) {
+      alerts.push({ id: "backup-none", level: "crit", source: "backups", title: `${backup} : aucune trace dans le journal` });
+    } else if (!host.backup.ok) {
+      alerts.push({ id: "backup-failed", level: "crit", source: "backups", title: `${backup} en échec`, detail: host.backup.message });
+    } else if (t - new Date(host.backup.at).getTime() > 30 * HOUR) {
+      alerts.push({ id: "backup-old", level: "crit", source: "backups", title: `${backup} en retard`, detail: `Dernier succès : ${host.backup.at}` });
     }
     if (host.truenas.updateAvailable) {
       alerts.push({ id: "truenas-update", level: "info", source: "système", title: `Mise à jour TrueNAS disponible : ${host.truenas.updateAvailable}` });
