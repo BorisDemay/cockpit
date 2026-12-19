@@ -67,44 +67,40 @@ export async function loadHost(file: string): Promise<HostStatus> {
   return JSON.parse(await readFile(file, "utf8")) as HostStatus;
 }
 
-// ---------- Énergie (API EDF du réseau local) ----------
+// ---------- Énergie (API EDF du réseau local : dépense de la veille) ----------
 
-interface EdfDashboard {
-  updated_at?: string;
-  pricing?: { price_kwh?: number | null };
-  summary?: Record<string, number | string | null>;
-  daily?: unknown;
+interface EdfYesterday {
+  available?: boolean;
+  error?: string;
+  date?: string;
+  is_yesterday?: boolean;
+  kwh?: number;
+  cost_eur?: number;
+  hp_kwh?: number;
+  hc_kwh?: number;
+  complete?: boolean;
+  tariff_label?: string | null;
 }
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-function parseDaily(daily: unknown): { date: string; kwh: number }[] {
-  if (!Array.isArray(daily)) return [];
-  return daily
-    .map((d: Record<string, unknown>) => ({
-      date: String(d.date ?? d.day ?? ""),
-      kwh: num(d.kwh ?? d.value ?? d.consumption_kwh),
-    }))
-    .filter((d) => d.date)
-    .slice(-30);
+export function toEnergySummary(d: EdfYesterday): EnergySummary {
+  if (!d.available || !d.date) throw new Error(d.error || "dépense de la veille indisponible");
+  return {
+    date: d.date,
+    isYesterday: d.is_yesterday === true,
+    kwh: num(d.kwh),
+    costEur: num(d.cost_eur),
+    hpKwh: num(d.hp_kwh),
+    hcKwh: num(d.hc_kwh),
+    complete: d.complete === true,
+    tariff: typeof d.tariff_label === "string" ? d.tariff_label : null,
+  };
 }
 
+// Le premier appel du jour fait calculer la veille par l'API EDF (quelques secondes) ; elle la garde ensuite.
 export async function loadEnergy(edfUrl: string): Promise<EnergySummary> {
-  const d = await getJson<EdfDashboard>(`${edfUrl}/api/dashboard`, 15000);
-  const s = d.summary ?? {};
-  return {
-    updatedAt: d.updated_at ?? null,
-    currentPowerW: typeof s.current_power_w === "number" ? s.current_power_w : null,
-    yesterdayKwh: num(s.yesterday_kwh),
-    yesterdayCostEur: num(s.yesterday_cost_eur),
-    monthKwh: num(s.month_kwh),
-    monthCostEur: num(s.month_cost_eur),
-    yearKwh: num(s.year_kwh),
-    yearCostEur: num(s.year_cost_eur),
-    avgDailyKwh: num(s.avg_daily_kwh),
-    priceKwh: d.pricing?.price_kwh ?? null,
-    daily: parseDaily(d.daily),
-  };
+  return toEnergySummary(await getJson<EdfYesterday>(`${edfUrl}/api/edf/yesterday`, 30000));
 }
 
 // ---------- Climat (API des climatiseurs du réseau local) ----------

@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { ContainerInfo, ServiceWithStatus, Todo } from "../shared/types";
 import { countByLevel, levelOf, RANK, stateText } from "./containers";
-import { ago, bytes, nf } from "./format";
+import { ago, bytes, eur, nf } from "./format";
 import { LogOut } from "lucide-react";
 import { HUES, Logo, ServiceIcon } from "./icons";
 import { ThemeToggle } from "./theme";
@@ -42,13 +42,20 @@ export function summary(c: Cockpit, f: Facts): string {
 
 /* ---------- Barre du haut ---------- */
 
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+
+function energyDetail(e: NonNullable<Facts["energy"]>): string {
+  const split = e.hcKwh > 0 ? ` (heures pleines ${nf(e.hpKwh, 1)}, creuses ${nf(e.hcKwh, 1)})` : "";
+  return `${nf(e.kwh, 1)} kWh${split}${e.complete ? "" : ", journée incomplète"}${e.tariff ? ` · ${e.tariff}` : ""}`;
+}
+
 export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; search: ReactNode; onLogout: () => void }) {
   const e = f.energy;
   const at = f.o ? new Date(f.o.generatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : null;
   const chips = f.o
     ? [
         { key: "c", value: `${f.running}`, label: "conteneurs actifs", title: `sur ${f.containers.length}`, hot: f.counts.crit > 0 },
-        { key: "w", value: e?.currentPowerW != null ? `${nf(e.currentPowerW)} W` : "—", label: "en ce moment", title: e ? `hier ${nf(e.yesterdayKwh, 1)} kWh` : undefined },
+        { key: "e", value: e ? eur(e.costEur) : "—", label: e && !e.isYesterday ? `le ${shortDay(e.date)}` : "hier", title: e ? energyDetail(e) : undefined },
         { key: "t", value: f.inside != null ? `${nf(f.inside, 1)}°` : "—", label: "à l'intérieur", title: f.outside != null ? `dehors ${nf(f.outside, 1)}°` : undefined },
         { key: "d", value: f.pool ? `${f.pool.capacityPct} %` : "—", label: f.pool ? `de ${f.pool.name} utilisé` : "stockage", title: f.pool ? `${bytes(f.pool.sizeBytes - f.pool.allocBytes)} libres` : undefined, hot: (f.pool?.capacityPct ?? 0) >= 85 },
       ]

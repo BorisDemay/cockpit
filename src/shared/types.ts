@@ -66,18 +66,16 @@ export interface HostStatus {
   apps: { name: string; state: string; upgradeAvailable: boolean }[];
 }
 
+// Dépense électrique de la veille : le compteur ne publie la journée que le lendemain.
 export interface EnergySummary {
-  updatedAt: string | null;
-  currentPowerW: number | null;
-  yesterdayKwh: number;
-  yesterdayCostEur: number;
-  monthKwh: number;
-  monthCostEur: number;
-  yearKwh: number;
-  yearCostEur: number;
-  avgDailyKwh: number;
-  priceKwh: number | null;
-  daily: { date: string; kwh: number }[];
+  date: string; // jour mesuré : la veille, ou l'avant-veille tant que la veille n'est pas publiée
+  isYesterday: boolean;
+  kwh: number;
+  costEur: number; // chaque pas de mesure à son propre tarif (heures pleines / creuses)
+  hpKwh: number;
+  hcKwh: number;
+  complete: boolean; // journée entière mesurée
+  tariff: string | null;
 }
 
 export interface ClimateUnit {
