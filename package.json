@@ -16,7 +16,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@hono/node-server": "^2.1.11",
-    "hono": "^4.13.24"
+    "hono": "^4.13.28"
   },
   "devDependencies": {
     "@fontsource/bricolage-grotesque": "^5.3.1",
