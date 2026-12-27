@@ -5,7 +5,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
-import type { Overview, Todo } from "../shared/types.js";
+import type { CiResponse, Overview, Todo } from "../shared/types.js";
 import { computeAlerts, HOST_STALE_MS, updateCrcHistory, type CrcHistory } from "./alerts.js";
 import {
   createSession,
@@ -21,6 +21,7 @@ import { rejectMutation } from "./guard.js";
 import { cached } from "./cache.js";
 import { consumeResetToken, MIN_PASSWORD_LENGTH } from "./reset.js";
 import { config } from "./config.js";
+import { createCiLoader } from "./github.js";
 import { loadClimate, loadContainers, loadEnergy, loadHost } from "./sources.js";
 import { loadKeywords, loadServices, withKeywords, withStatus } from "./services.js";
 import { JsonStore } from "./store.js";
@@ -30,6 +31,7 @@ const containers = cached(15_000, () => loadContainers(config.dockerApi));
 const host = cached(30_000, () => loadHost(config.hostStatusFile));
 const energy = cached(5 * 60_000, () => loadEnergy(config.edfUrl));
 const climate = cached(60_000, () => loadClimate(config.climatUrl));
+const ci = config.githubToken ? cached(10_000, createCiLoader(config.githubToken)) : null;
 const todos = createTodoStore(config.stateDir, config.todoSeedFile);
 const crcStore = JsonStore.in<CrcHistory>(config.stateDir, "crc-history.json", () => ({}));
 const limiter = new LoginLimiter();
@@ -204,6 +206,13 @@ app.get("/api/overview", async (c) => {
 app.get("/api/services", async (c) => {
   const [tiles, ctr] = await Promise.all([loadServices(config.servicesFile), containers()]);
   return c.json(withStatus(tiles, ctr.data));
+});
+
+app.get("/api/ci", async (c) => {
+  const body: CiResponse = ci
+    ? { configured: true, ...(await ci()) }
+    : { configured: false, data: null, error: null, fetchedAt: null };
+  return c.json(body);
 });
 
 app.get("/api/todos", async (c) => c.json(await todos.get()));

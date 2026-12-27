@@ -109,6 +109,35 @@ export interface Overview {
   climate: SourceResult<ClimateSummary>;
 }
 
+// neutral : annulée, ignorée ou en attente d'une action
+export type CiState = "running" | "queued" | "success" | "failure" | "neutral";
+
+// Une exécution GitHub Actions par projet : celle en cours, sinon la dernière.
+export interface CiProject {
+  repo: string;
+  private: boolean;
+  workflow: string;
+  title: string; // message du commit ou titre de la PR
+  event: string;
+  branch: string | null;
+  sha: string;
+  state: CiState;
+  conclusion: string | null; // valeur brute de GitHub, ex. « cancelled »
+  startedAt: string;
+  finishedAt: string | null;
+  url: string;
+  repoUrl: string;
+}
+
+export interface CiOverview {
+  projects: CiProject[];
+  failed: string[]; // dépôts non relus à ce passage : leur dernière exécution connue est affichée
+}
+
+export interface CiResponse extends SourceResult<CiOverview> {
+  configured: boolean; // GITHUB_TOKEN présent
+}
+
 export interface ServiceTile {
   name: string;
   url: string;

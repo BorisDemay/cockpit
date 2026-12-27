@@ -35,6 +35,7 @@ export const config = {
   dockerApi: env("DOCKER_API", "http://docker-reader:2375"),
   edfUrl: env("EDF_URL", "http://localhost:8001"),
   climatUrl: env("CLIMAT_URL", "http://localhost:8002"),
+  githubToken: process.env.GITHUB_TOKEN?.trim() || null,
   hostStatusFile: env("HOST_STATUS_FILE", "/host/host.json"),
   stateDir: env("STATE_DIR", "/state"),
   servicesFile: env("SERVICES_FILE", configFile("services")),
