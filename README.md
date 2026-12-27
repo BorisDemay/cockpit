@@ -16,6 +16,8 @@ Tableau de bord d'un homelab sous TrueNAS SCALE, écrit pour remplacer Homarr. I
 
 Thème clair ou sombre : le bouton lune/soleil à droite de la recherche. Sans choix, le thème suit celui du système. Les icônes des services (`icon` dans `config/services.json`) sont des clés : `film`, `ticket`, `headphones`, `music`, `download`, `tv`, `reel`, `radar`, `telescope`, `snowflake`, `bolt`, `file`, `key`, `server`, `chart`, `shield`, `network`, `gauge`, `globe`, `flask`, `briefcase`, `brain` (liste dans `src/web/icons.tsx`). Une clé inconnue affiche la première lettre du nom.
 
+Une page **CI** (bouton « CI » de la barre du haut, ou `/ci`) montre GitHub Actions pour tous les dépôts du compte : une carte par projet, avec l'exécution en cours s'il y en a une, sinon la dernière. Les dépôts sont trouvés tout seuls, sauf les archivés et ceux qui n'ont jamais eu de CI. La page se met à jour toutes les 10 secondes, et un clic ouvre l'exécution sur GitHub.
+
 Une **recherche** dans la barre du haut (raccourci `/` ou `Ctrl+K`) trouve services, conteneurs, tâches et alertes : la page s'estompe et les résultats s'affichent en grand au centre, à chaque touche. Entrée ouvre le service (ou le port local du conteneur), coche une tâche, ou ajoute le texte tapé à la todo. Elle s'appuie sur des mots-clés :
 
 - `keywords` de chaque service dans `config/services.json` ;
@@ -26,6 +28,7 @@ Une **recherche** dans la barre du haut (raccourci `/` ou `Ctrl+K`) trouve servi
 ```
 navigateur ──▶ cockpit (Node, Hono + React) ──▶ docker-reader ──▶ docker.sock (réseau interne)
                      │                     ├──▶ API énergie et climat (HTTP LAN)
+                     │                     ├──▶ API GitHub (page CI, facultative)
                      │                     └──▶ /host/host.json (lecture seule)
                      └── /state (todo, historique CRC)
 
@@ -36,6 +39,7 @@ cron TrueNAS (root, */5) ──▶ cockpit-collector.py ──▶ host.json
 
 - **Conteneur sans privilège** : uid 3000, système de fichiers en lecture seule, `cap_drop: ALL`, `no-new-privileges`, mémoire et nombre de processus limités. La vraie config est montée en lecture seule, jamais copiée dans l'image.
 - **Accès à Docker réduit au strict nécessaire.** Le cockpit ne parle jamais au socket Docker. Un second conteneur d'une centaine de lignes, sans dépendance, `docker-reader/reader.mjs`, est seul à y accéder. Il ne répond qu'à `GET /containers` et ne renvoie que les champs affichés : nom, image, état, santé, ports, projet compose, dates, code de sortie. Le cockpit, même compromis, ne peut donc lire ni les variables d'environnement des autres conteneurs, ni leurs journaux, ni leurs fichiers. Un simple proxy filtrant par URL ne suffirait pas : l'inspection d'un conteneur, utile pour la santé, renvoie aussi ses variables d'environnement.
+- **Jeton GitHub en lecture seule.** La page CI a besoin d'un jeton pour voir les dépôts privés. Il reste dans le `.env` du serveur, n'est jamais envoyé au navigateur, et ne doit pouvoir que lire les exécutions.
 - **Root sur l'hôte, à part.** Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`, installé dans un dossier root 700 (`COLLECTOR` dans `deploy.env`) et jamais automatiquement.
 - **Connexion** : mot de passe haché en scrypt, comparaisons à temps constant, cookie `HttpOnly` et `SameSite=Strict` (préfixe `__Host-` en HTTPS), session de 7 jours révoquée côté serveur à la déconnexion. Le limiteur compte chaque tentative avant de vérifier le mot de passe : une rafale de requêtes parallèles ne passe pas plus de 5 essais.
 - **Requêtes** : corps limité à 16 Ko. Toute modification doit être du JSON (type exact) et venir de la page du cockpit (`Sec-Fetch-Site`, sinon `Origin`), ce qui bloque aussi un autre service servi sur la même adresse.
@@ -69,6 +73,10 @@ Ces fichiers décrivent un homelab réel : ils ne sont pas versionnés. Sans eux
 for f in services keywords todo-seed; do cp config/$f.example.json config/$f.json; done
 ```
 
+### Page CI
+
+Créer sur GitHub un jeton « fine-grained » (Settings → Developer settings → Fine-grained tokens) : accès à **tous les dépôts**, et une seule permission de dépôt, **Actions : Read-only** (GitHub ajoute « Metadata »). Le mettre dans `GITHUB_TOKEN` du `.env`, puis recréer le conteneur. Sans jeton, la page indique qu'elle n'est pas configurée et le reste fonctionne normalement.
+
 ## Déploiement
 
 La CI (`.github/workflows/ci.yml`) tourne sur les runners hébergés par GitHub : typecheck, tests et build à chaque push et pull request. Elle ne déploie rien et n'a aucun accès au NAS.
@@ -81,7 +89,7 @@ Le serveur n'est pas joignable par GitHub : c'est lui qui vient chercher les mis
 4. reconstruit le cockpit et son lecteur Docker, puis vérifie qu'il répond ;
 5. revient à l'image précédente s'il ne répond pas.
 
-Le collecteur tourne en root sur l'hôte : il n'est **jamais** installé automatiquement, la tâche signale seulement qu'il a changé. Il n'y a ni token, ni runner, ni port ouvert.
+Le collecteur tourne en root sur l'hôte : il n'est **jamais** installé automatiquement, la tâche signale seulement qu'il a changé. Le déploiement n'utilise ni token, ni runner, ni port ouvert.
 
 Ce que le dépôt ne contient pas s'envoie depuis le poste de développement :
 

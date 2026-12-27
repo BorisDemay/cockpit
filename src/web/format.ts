@@ -17,6 +17,13 @@ export function duration(seconds: number): string {
   return `${m} min`;
 }
 
+// Durée courte à la seconde : « 42 s », « 5 min 07 s », puis comme duration().
+export function chrono(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
+  return duration(seconds);
+}
+
 export function ago(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "jamais";
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));

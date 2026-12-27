@@ -72,7 +72,8 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .chip strong { font-size: 17px; }
 .bar-actions { margin-left: auto; display: flex; gap: 8px; flex: 1 1 0; min-width: min-content; justify-content: flex-end; }
 .bar-actions > button { background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 5px 12px; font-size: 16px; }
-.bar-actions > button:hover { border-color: var(--fg); }
+.bar-actions > button:hover, .bar-link:hover { border-color: var(--fg); }
+.bar-link { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 5px 12px; font-size: 16px; white-space: nowrap; }
 
 /* Alertes */
 /* Chaque rangée d'alertes remplit toute la largeur, quel que soit leur nombre. */
@@ -227,6 +228,30 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .pill-ok { border-color: transparent; background: var(--ok); color: var(--ok-fg); }
 .pill-warn { border-color: var(--accent); color: var(--accent); }
 .pill-crit { background: var(--red); border-color: var(--red); color: var(--on-accent); }
+
+/* Page CI : une carte par projet, la couleur suit l'état */
+.ci-grid { list-style: none; margin: 0; padding: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 14px; }
+.ci-card {
+  --state: var(--soft);
+  height: 100%; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  background: var(--card); box-shadow: 0 0 0 1px var(--line); border-radius: 12px; padding: 14px 16px;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.ci-card:hover { background: var(--card-hi); box-shadow: 0 0 0 1.5px var(--state); }
+.ci-success { --state: var(--green); }
+.ci-failure { --state: var(--red); box-shadow: 0 0 0 1.5px var(--red); }
+.ci-running { --state: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.ci-top, .ci-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.ci-repo { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-state { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.ci-state svg { color: var(--state); }
+.ci-title { font-size: 16px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.ci-meta { margin-top: auto; font-size: 14px; color: var(--soft); }
+.ci-ref { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-time { flex: none; font-variant-numeric: tabular-nums; }
+.ci-running .ci-state svg { animation: ci-spin 1.2s linear infinite; }
+@keyframes ci-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ci-running .ci-state svg { animation: none; } }
 
 /* Connexion */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }

@@ -73,6 +73,7 @@ export function TopBar({ c, f, search, onLogout }: { c: Cockpit; f: Facts; searc
         ))}
       </div>
       <span className="bar-actions">
+        <a href="/ci" className="bar-link" title="Les CI de tous les projets">CI</a>
         <TodoMenu c={c} />
         {search}
         <ThemeToggle />

@@ -4,6 +4,7 @@ import "@fontsource/bricolage-grotesque/700.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, Unauthorized } from "./api";
 import { Alerts, Containers, ErrorLine, Services, summary, TopBar, useFacts } from "./blocks";
+import { CiPage } from "./ci";
 import { SearchBox, SearchResults, useSearch } from "./search";
 import { Logo } from "./icons";
 import { useCockpit } from "./useCockpit";
@@ -43,26 +44,27 @@ export function App() {
   }
   if (auth === "checking") return null;
   if (auth === "out") return <Login onDone={() => setAuth("in")} />;
-  return <Dashboard onLogout={() => setAuth("out")} />;
+  const out = () => setAuth("out");
+  const logout = async () => {
+    await api("/api/logout", { method: "POST" }).catch(() => {});
+    out();
+  };
+  if (/^\/ci\/?$/.test(location.pathname)) return <CiPage onLogout={logout} onUnauthorized={out} />;
+  return <Dashboard onLogout={logout} onUnauthorized={out} />;
 }
 
 // En haut, sur toute la largeur : la barre (chiffres, todo, recherche), la phrase d'état et les alertes.
 // Dessous : tous les services rangés par catégorie, puis les conteneurs.
 // Pendant une recherche, la page s'estompe et les résultats s'affichent au centre.
-function Dashboard({ onLogout }: { onLogout: () => void }) {
-  const c = useCockpit(onLogout);
+function Dashboard({ onLogout, onUnauthorized }: { onLogout: () => void; onUnauthorized: () => void }) {
+  const c = useCockpit(onUnauthorized);
   const f = useFacts(c);
   const s = useSearch(c);
-
-  async function logout() {
-    await api("/api/logout", { method: "POST" }).catch(() => {});
-    onLogout();
-  }
 
   return (
     <div className={`page ${s.active ? "searching" : ""}`}>
       <div className="head">
-        <TopBar c={c} f={f} search={<SearchBox s={s} />} onLogout={logout} />
+        <TopBar c={c} f={f} search={<SearchBox s={s} />} onLogout={onLogout} />
         {s.active && <SearchResults s={s} />}
       </div>
       {s.active && <div className="backdrop" onClick={s.close} />}
