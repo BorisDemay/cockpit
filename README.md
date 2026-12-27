@@ -16,7 +16,7 @@ Tableau de bord d'un homelab sous TrueNAS SCALE, écrit pour remplacer Homarr. I
 
 Thème clair ou sombre : le bouton lune/soleil à droite de la recherche. Sans choix, le thème suit celui du système. Les icônes des services (`icon` dans `config/services.json`) sont des clés : `film`, `ticket`, `headphones`, `music`, `download`, `tv`, `reel`, `radar`, `telescope`, `snowflake`, `bolt`, `file`, `key`, `server`, `chart`, `shield`, `network`, `gauge`, `globe`, `flask`, `briefcase`, `brain` (liste dans `src/web/icons.tsx`). Une clé inconnue affiche la première lettre du nom.
 
-Une page **CI** (bouton « CI » de la barre du haut, ou `/ci`) montre GitHub Actions pour tous les dépôts du compte : une carte par projet, avec l'exécution en cours s'il y en a une, sinon la dernière. Les dépôts sont trouvés tout seuls, sauf les archivés et ceux qui n'ont jamais eu de CI. La page se met à jour toutes les 10 secondes, et un clic ouvre l'exécution sur GitHub.
+Une page **CI** (bouton « CI » de la barre du haut, ou `/ci`) montre GitHub Actions pour tous les dépôts du compte : une carte par projet, avec l'exécution en cours s'il y en a une, sinon la dernière. Les exécutions en cours sont aussi reprises en haut de la page, sur toute la largeur. Les dépôts sont trouvés tout seuls, sauf les archivés et ceux qui n'ont jamais eu de CI. La page se met à jour toutes les 10 secondes, et un clic ouvre l'exécution sur GitHub.
 
 Une **recherche** dans la barre du haut (raccourci `/` ou `Ctrl+K`) trouve services, conteneurs, tâches et alertes : la page s'estompe et les résultats s'affichent en grand au centre, à chaque touche. Entrée ouvre le service (ou le port local du conteneur), coche une tâche, ou ajoute le texte tapé à la todo. Elle s'appuie sur des mots-clés :
 

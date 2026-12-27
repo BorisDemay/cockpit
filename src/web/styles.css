@@ -250,6 +250,16 @@ h2 .soft { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .ci-ref { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ci-time { flex: none; font-variant-numeric: tabular-nums; }
 .ci-running .ci-state svg { animation: ci-spin 1.2s linear infinite; }
+/* CI en cours, reprise au-dessus de la grille sur toute la largeur */
+.ci-live { list-style: none; margin: 0; padding: 24px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ci-live + .ci-grid { padding-top: 14px; }
+.ci-wide { padding: 18px 22px; background: color-mix(in srgb, var(--state) 8%, var(--card)); }
+.ci-wide:hover { background: color-mix(in srgb, var(--state) 12%, var(--card-hi)); }
+.ci-wide .ci-repo { font-size: 26px; letter-spacing: -0.02em; }
+.ci-wide .ci-state { font-size: 18px; }
+.ci-wide .ci-title { font-size: 18px; }
+.ci-wide .ci-meta { font-size: 15px; }
+.ci-wide .ci-time { font-size: 18px; font-weight: 700; color: var(--fg); }
 @keyframes ci-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ci-running .ci-state svg { animation: none; } }
 

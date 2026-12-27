@@ -1,4 +1,5 @@
 // Page /ci : une carte par projet, avec sa CI en cours ou, à défaut, la dernière.
+// Les CI en cours sont aussi reprises en haut, chacune sur toute la largeur.
 import { useEffect, useState } from "react";
 import { ArrowLeft, CircleCheck, CircleMinus, CircleX, Clock, LoaderCircle, LogOut, type LucideIcon } from "lucide-react";
 import type { CiProject, CiResponse, CiState } from "../shared/types";
@@ -37,7 +38,8 @@ export function CiPage({ onLogout, onUnauthorized }: { onLogout: () => void; onU
   const ci = usePoll<CiResponse>("/api/ci", 10_000, onUnauthorized);
   const projects = ci.data?.data?.projects ?? [];
   const failed = ci.data?.data?.failed ?? [];
-  const now = useNow(projects.some(isActive));
+  const active = projects.filter(isActive);
+  const now = useNow(active.length > 0);
 
   useEffect(() => {
     document.title = "CI · cockpit";
@@ -76,7 +78,14 @@ export function CiPage({ onLogout, onUnauthorized }: { onLogout: () => void; onU
           </p>
         )}
       </div>
-      <ul className="ci-grid">
+      {active.length > 0 && (
+        <ul className="ci-live" aria-label="CI en cours">
+          {active.map((p) => (
+            <CiCard key={p.repoUrl} p={p} now={now} wide />
+          ))}
+        </ul>
+      )}
+      <ul className="ci-grid" aria-label="Tous les projets">
         {projects.map((p) => (
           <CiCard key={p.repoUrl} p={p} now={now} />
         ))}
@@ -85,7 +94,7 @@ export function CiPage({ onLogout, onUnauthorized }: { onLogout: () => void; onU
   );
 }
 
-function CiCard({ p, now }: { p: CiProject; now: number }) {
+function CiCard({ p, now, wide = false }: { p: CiProject; now: number; wide?: boolean }) {
   const { Icon, label } = STATES[p.state];
   const time = p.finishedAt
     ? `${ago(p.finishedAt, now)} · ${chrono(seconds(p.startedAt, Date.parse(p.finishedAt)))}`
@@ -94,7 +103,7 @@ function CiCard({ p, now }: { p: CiProject; now: number }) {
       : `demandée ${ago(p.startedAt, now)}`;
   return (
     <li>
-      <a href={p.url} target="_blank" rel="noreferrer noopener" className={`ci-card ci-${p.state}`}>
+      <a href={p.url} target="_blank" rel="noreferrer noopener" className={`ci-card ci-${p.state} ${wide ? "ci-wide" : ""}`}>
         <span className="ci-top">
           <span className="ci-repo">{p.repo}</span>
           <span className="ci-state">
@@ -106,6 +115,7 @@ function CiCard({ p, now }: { p: CiProject; now: number }) {
           <span className="ci-ref" title={`${p.workflow} · ${p.sha}`}>
             {p.branch ?? p.sha}
             {EVENTS[p.event] && ` · ${EVENTS[p.event]}`}
+            {wide && ` · ${p.workflow} · ${p.sha}`}
           </span>
           <span className="ci-time" title={dateTime(p.startedAt)}>{time}</span>
         </span>
