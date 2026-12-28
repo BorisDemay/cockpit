@@ -42,6 +42,7 @@ cron TrueNAS (root, */5) ──▶ cockpit-collector.py ──▶ host.json
 - **Jeton GitHub en lecture seule.** La page CI a besoin d'un jeton pour voir les dépôts privés. Il reste dans le `.env` du serveur, n'est jamais envoyé au navigateur, et ne doit pouvoir que lire les exécutions.
 - **Root sur l'hôte, à part.** Les infos qui demandent root (zpool, smartctl, midclt, journalctl) sont relevées par `collector/cockpit-collector.py`, installé dans un dossier root 700 (`COLLECTOR` dans `deploy.env`) et jamais automatiquement.
 - **Connexion** : mot de passe haché en scrypt, comparaisons à temps constant, cookie `HttpOnly` et `SameSite=Strict` (préfixe `__Host-` en HTTPS), session de 7 jours révoquée côté serveur à la déconnexion. Le limiteur compte chaque tentative avant de vérifier le mot de passe : une rafale de requêtes parallèles ne passe pas plus de 5 essais.
+- **Assistant** (facultatif) : un programme peut lire l'état et les alertes, ajouter et cocher des tâches, avec un jeton à lui (`Authorization: Bearer`). Il n'ouvre rien d'autre et ne supprime rien. Le `.env` n'en garde que l'empreinte (`ASSISTANT_TOKEN_SHA256`).
 - **Requêtes** : corps limité à 16 Ko. Toute modification doit être du JSON (type exact) et venir de la page du cockpit (`Sec-Fetch-Site`, sinon `Origin`), ce qui bloque aussi un autre service servi sur la même adresse.
 - **En-têtes** : CSP sans script inline, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`.
 

@@ -35,6 +35,7 @@ export const config = {
   dockerApi: env("DOCKER_API", "http://docker-reader:2375"),
   edfUrl: env("EDF_URL", "http://localhost:8001"),
   climatUrl: env("CLIMAT_URL", "http://localhost:8002"),
+  assistantTokenHash: process.env.ASSISTANT_TOKEN_SHA256?.trim() || null,
   githubToken: process.env.GITHUB_TOKEN?.trim() || null,
   hostStatusFile: env("HOST_STATUS_FILE", "/host/host.json"),
   stateDir: env("STATE_DIR", "/state"),
@@ -46,6 +47,9 @@ export const config = {
   expectedStopped: (process.env.EXPECTED_STOPPED ?? "").split(",").map((s) => s.trim()).filter(Boolean),
 };
 
+if (config.assistantTokenHash && !/^[0-9a-f]{64}$/.test(config.assistantTokenHash)) {
+  throw new Error("ASSISTANT_TOKEN_SHA256 doit être une empreinte SHA-256 (64 caractères hexadécimaux)");
+}
 if (config.sessionSecret.length < 32) {
   throw new Error("COCKPIT_SESSION_SECRET doit faire au moins 32 caractères");
 }

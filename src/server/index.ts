@@ -6,6 +6,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import type { CiResponse, Overview, Todo } from "../shared/types.js";
+import { assistantMay, isAssistant } from "./assistant.js";
 import { computeAlerts, HOST_STALE_MS, updateCrcHistory, type CrcHistory } from "./alerts.js";
 import {
   createSession,
@@ -165,8 +166,11 @@ app.post("/api/logout", async (c) => {
   return c.json({ ok: true });
 });
 
-// Tout le reste de /api exige une session valide.
+// Tout le reste de /api exige une session valide, ou le jeton de l'assistant pour les quelques routes qu'il a.
 app.use("/api/*", async (c, next) => {
+  if (isAssistant(c.req.header("authorization"), config.assistantTokenHash)) {
+    return assistantMay(c.req.method, c.req.path) ? next() : c.json({ error: "Interdit à l'assistant." }, 403);
+  }
   if (!(await validSession(c))) return c.json({ error: "Non connecté." }, 401);
   await next();
 });
